@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Weather · Andhra Pradesh</title>
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("calendar_2027_theme");
+        const dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      } catch {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Masthead -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <h1>Weather <span class="year-inline">IN-AP</span></h1>
+          <p class="subtitle" id="weatherSubtitle">Live forecast · Open-Meteo</p>
+        </div>
+      </div>
+
+      <nav class="page-nav" aria-label="Primary">
+        <a class="nav-link" href="index.html">Calendar</a>
+        <a class="nav-link active" href="weather.html" aria-current="page">Weather</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="btn btn-icon" id="themeToggleBtn" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
+          <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+          <svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2" />
+            <path d="M12 20v2" />
+            <path d="m4.93 4.93 1.41 1.41" />
+            <path d="m17.66 17.66 1.41 1.41" />
+            <path d="M2 12h2" />
+            <path d="M20 12h2" />
+            <path d="m6.34 17.66-1.41 1.41" />
+            <path d="m19.07 4.93-1.41 1.41" />
+          </svg>
+        </button>
+        <button class="btn btn-secondary" id="unitToggleBtn" type="button" title="Toggle Celsius and Fahrenheit">
+          <span id="unitLabel">°C</span>
+        </button>
+        <button class="btn btn-secondary" id="locateBtn" type="button">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          <span>My location</span>
+        </button>
+        <button class="btn btn-secondary" id="refreshBtn" type="button" aria-label="Refresh weather">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
+            <polyline points="21 3 21 8 16 8" />
+          </svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Search + Quick AP City Selector -->
+    <section class="weather-controls" aria-label="Select location">
+      <form class="city-search" id="citySearchForm" autocomplete="off">
+        <div class="search-input-wrap">
+          <svg class="icon search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            type="text"
+            id="citySearchInput"
+            placeholder="Search city"
+            aria-label="Search city"
+          />
+        </div>
+        <button class="btn btn-primary" type="submit">Search</button>
+        <div class="search-results hidden" id="searchResults" role="listbox" aria-label="Matching cities"></div>
+      </form>
+
+      <div class="city-chips" id="cityChips" role="group" aria-label="Andhra Pradesh cities"></div>
+    </section>
+
+    <!-- Error Banner -->
+    <div class="banner hidden" id="banner" role="alert">
+      <span id="bannerText"></span>
+      <button class="btn btn-secondary btn-sm" id="bannerRetryBtn" type="button">Retry</button>
+    </div>
+
+    <!-- Main Weather Sheet -->
+    <main class="weather-main enter-rise" id="weatherMain">
+      <!-- Current Conditions Hero -->
+      <section class="weather-hero" aria-label="Current weather">
+        <div class="weather-hero-primary">
+          <div>
+            <p class="weather-region" id="locationMeta">Andhra Pradesh, India</p>
+            <h2 class="weather-city" id="cityTitle">Vijayawada</h2>
+            <p class="weather-condition" id="conditionText">Loading forecast</p>
+          </div>
+          <div class="weather-temp-block">
+            <span class="weather-hero-icon" id="heroIcon" aria-hidden="true"></span>
+            <span class="weather-temp" id="currentTemp">--°</span>
+          </div>
+        </div>
+
+        <div class="weather-stats" aria-label="Current metrics">
+          <div class="stat-cell">
+            <span class="stat-label">Feels like</span>
+            <span class="stat-value" id="feelsLike">--°</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">Humidity</span>
+            <span class="stat-value" id="humidity">--%</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">Wind</span>
+            <span class="stat-value" id="windSpeed">-- km/h</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">Rain chance</span>
+            <span class="stat-value" id="rainChance">--%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Next 24 Hours -->
+      <section class="ledger-card weather-hourly-card" aria-label="Next 24 hours forecast">
+        <div class="summary-head">
+          <h2>Next 24 hours</h2>
+          <span class="summary-meta" id="hourlyMeta">Hourly forecast</span>
+        </div>
+        <div class="hourly-strip" id="hourlyStrip"></div>
+      </section>
+
+      <!-- 7-Day Forecast + Sun/Atmosphere Details -->
+      <section class="ledger-grid weather-detail-grid">
+        <div class="ledger-card">
+          <div class="summary-head">
+            <h2>7-day forecast</h2>
+            <span class="summary-meta" id="dailyMeta">Daily low and high</span>
+          </div>
+          <div class="daily-list" id="dailyList"></div>
+        </div>
+
+        <div class="ledger-card">
+          <div class="summary-head">
+            <h2>Today details</h2>
+            <span class="summary-meta" id="updatedMeta">--</span>
+          </div>
+          <div class="detail-rows" id="detailRows"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Weather data provided by <a class="footer-link" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></span>
+      <span class="footer-meta" id="coordsMeta">--</span>
+    </footer>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="weather.js"></script>
+</body>
+</html>
