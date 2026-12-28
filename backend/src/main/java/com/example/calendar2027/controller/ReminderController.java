@@ -1,65 +1,52 @@
 package com.example.calendar2027.controller;
 
-import java.net.URI;
 import java.net.URLEncoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
-import java.util.Base64;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.example.calendar2027.entity.Reminder;
 import com.example.calendar2027.exception.ApiException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.example.calendar2027.repository.ReminderRepository;
+import com.example.calendar2027.service.ReminderSchedulerService;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-/**
- * Composes a calendar note reminder with live Open-Meteo weather details for that date.
- * - Always returns a formatted message plus WhatsApp/SMS links.
- * - When TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_FROM_NUMBER env vars are configured,
- *   delivers an automated SMS via Twilio REST API (no external SDK required).
- */
 @RestController
 @RequestMapping("/api/reminders")
 public class ReminderController {
 
     private static final Pattern PHONE_PATTERN = Pattern.compile("^\\+?[0-9][0-9\\s()-]{6,18}$");
+    private static final Pattern WORKSPACE_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{1,100}$");
 
-    private final ObjectMapper objectMapper;
-    private final HttpClient httpClient;
-    private final String twilioSid;
-    private final String twilioToken;
-    private final String twilioFrom;
+    private final ReminderRepository reminderRepository;
+    private final ReminderSchedulerService schedulerService;
 
     public ReminderController(
-            ObjectMapper objectMapper,
-            @Value("${TWILIO_ACCOUNT_SID:}") String twilioSid,
-            @Value("${TWILIO_AUTH_TOKEN:}") String twilioToken,
-            @Value("${TWILIO_FROM_NUMBER:}") String twilioFrom) {
-        this.objectMapper = objectMapper;
-        this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(8))
-                .build();
-        this.twilioSid = twilioSid == null ? "" : twilioSid.trim();
-        this.twilioToken = twilioToken == null ? "" : twilioToken.trim();
-        this.twilioFrom = twilioFrom == null ? "" : twilioFrom.trim();
+            ReminderRepository reminderRepository,
+            ReminderSchedulerService schedulerService) {
+        this.reminderRepository = reminderRepository;
+        this.schedulerService = schedulerService;
     }
 
     public record ReminderRequest(
@@ -80,49 +67,151 @@ public class ReminderController {
     ) {
     }
 
-    @PostMapping("/send")
-    public ResponseEntity<Map<String, Object>> sendReminder(@Valid @RequestBody ReminderRequest request) {
-        String rawPhone = request.phone().trim();
-        if (!PHONE_PATTERN.matcher(rawPhone).matches()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Enter a valid mobile number (e.g. +919876543210).");
-        }
+    public record ScheduleReminderRequest(
+            @NotBlank(message = "Workspace key is required.")
+            @Size(max = 100)
+            String workspace,
 
-        LocalDate targetDate;
-        try {
-            targetDate = LocalDate.parse(request.date().trim());
-        } catch (Exception ex) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid date. Expected YYYY-MM-DD.");
-        }
+            @NotBlank(message = "Mobile number is required.")
+            @Size(max = 24)
+            String phone,
 
-        String normalizedDigits = rawPhone.replaceAll("[^0-9]", "");
-        String e164Phone = rawPhone.startsWith("+") ? "+" + normalizedDigits : "+" + normalizedDigits;
+            @NotBlank(message = "Date is required (YYYY-MM-DD).")
+            String date,
+
+            @NotBlank(message = "Note content is required.")
+            @Size(max = 5000)
+            String note,
+
+            String city,
+            Double lat,
+            Double lon
+    ) {
+    }
+
+    @GetMapping("/status")
+    public Map<String, Object> status() {
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("smsConfigured", schedulerService.isSmsConfigured());
+        res.put("whatsappConfigured", schedulerService.isWhatsappConfigured());
+        res.put("autoDeliveryReady", schedulerService.isAnyGatewayConfigured());
+        res.put("cron", schedulerService.getReminderCron());
+        res.put("timezone", schedulerService.getReminderZone());
+        return res;
+    }
+
+    @GetMapping
+    public Map<String, Object> listReminders(@RequestParam(name = "workspace") String workspace) {
+        String ws = validateWorkspace(workspace);
+        List<Map<String, Object>> items = reminderRepository.findByWorkspaceKeyOrderByNoteDateAsc(ws)
+                .stream()
+                .map(this::toMap)
+                .toList();
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("workspace", ws);
+        res.put("count", items.size());
+        res.put("autoDeliveryReady", schedulerService.isAnyGatewayConfigured());
+        res.put("reminders", items);
+        return res;
+    }
+
+    @PostMapping("/schedule")
+    @Transactional
+    public ResponseEntity<Map<String, Object>> scheduleReminder(@Valid @RequestBody ScheduleReminderRequest request) {
+        String ws = validateWorkspace(request.workspace());
+        String e164Phone = normalizePhone(request.phone());
+        LocalDate targetDate = parseDate(request.date());
         String city = (request.city() == null || request.city().isBlank()) ? "Vijayawada" : request.city().trim();
         double lat = request.lat() != null ? request.lat() : 16.5062;
         double lon = request.lon() != null ? request.lon() : 80.6480;
 
-        String weatherSummary = fetchWeatherSummary(targetDate, city, lat, lon);
-        String message = "Gridday Reminder (" + targetDate + ")\n"
-                + "Note: " + request.note().trim() + "\n"
-                + "Weather (" + city + "): " + weatherSummary;
+        LocalDateTime now = LocalDateTime.now();
+        Optional<Reminder> existing = reminderRepository.findByWorkspaceKeyAndNoteDate(ws, targetDate);
+        Reminder reminder;
+        boolean created = existing.isEmpty();
+
+        if (existing.isPresent()) {
+            reminder = existing.get();
+            reminder.setPhone(e164Phone);
+            reminder.setCity(city);
+            reminder.setLat(lat);
+            reminder.setLon(lon);
+            reminder.setContent(request.note().trim());
+            reminder.setEnabled(true);
+            reminder.setUpdatedAt(now);
+            if (!targetDate.equals(reminder.getLastSentDate())) {
+                reminder.setLastStatus(schedulerService.isAnyGatewayConfigured() ? "pending" : "awaiting_gateway");
+            }
+        } else {
+            reminder = new Reminder(ws, targetDate, e164Phone, city, lat, lon, request.note().trim(), now);
+            reminder.setLastStatus(schedulerService.isAnyGatewayConfigured() ? "pending" : "awaiting_gateway");
+        }
+
+        Reminder saved = reminderRepository.saveAndFlush(reminder);
+
+        Map<String, Object> res = toMap(saved);
+        res.put("autoDeliveryReady", schedulerService.isAnyGatewayConfigured());
+        res.put("schedule", schedulerService.getReminderCron() + " (" + schedulerService.getReminderZone() + ")");
+        return ResponseEntity.status(created ? HttpStatus.CREATED : HttpStatus.OK).body(res);
+    }
+
+    @DeleteMapping("/{date}")
+    @Transactional
+    public Map<String, Object> deleteReminder(
+            @PathVariable("date") String date,
+            @RequestParam(name = "workspace") String workspace) {
+        String ws = validateWorkspace(workspace);
+        LocalDate targetDate = parseDate(date);
+        Optional<Reminder> existing = reminderRepository.findByWorkspaceKeyAndNoteDate(ws, targetDate);
+        if (existing.isEmpty()) {
+            return Map.of("deleted", false, "workspace", ws, "date", targetDate.toString());
+        }
+        reminderRepository.delete(existing.get());
+        return Map.of("deleted", true, "workspace", ws, "date", targetDate.toString());
+    }
+
+    @PostMapping("/run-now")
+    public Map<String, Object> runNow(
+            @RequestParam(name = "date", required = false) String date) {
+        LocalDate targetDate = (date == null || date.isBlank())
+                ? LocalDate.now(ZoneId.of(schedulerService.getReminderZone()))
+                : parseDate(date);
+        return schedulerService.dispatchDueReminders(targetDate);
+    }
+
+    @PostMapping("/send")
+    public ResponseEntity<Map<String, Object>> sendReminder(@Valid @RequestBody ReminderRequest request) {
+        String e164Phone = normalizePhone(request.phone());
+        String digits = e164Phone.replaceAll("[^0-9]", "");
+        LocalDate targetDate = parseDate(request.date());
+        String city = (request.city() == null || request.city().isBlank()) ? "Vijayawada" : request.city().trim();
+        double lat = request.lat() != null ? request.lat() : 16.5062;
+        double lon = request.lon() != null ? request.lon() : 80.6480;
+
+        String weatherSummary = schedulerService.fetchWeatherSummary(targetDate, city, lat, lon);
+        String message = schedulerService.composeMessage(targetDate, request.note(), city, weatherSummary);
 
         String encodedMsg = URLEncoder.encode(message, StandardCharsets.UTF_8).replace("+", "%20");
-        String whatsappUrl = "https://wa.me/" + normalizedDigits + "?text=" + encodedMsg;
+        String whatsappUrl = "https://wa.me/" + digits + "?text=" + encodedMsg;
         String smsUrl = "sms:" + e164Phone + "?body=" + encodedMsg;
 
-        boolean twilioConfigured = !twilioSid.isEmpty() && !twilioToken.isEmpty() && !twilioFrom.isEmpty();
         boolean delivered = false;
         String deliveryStatus = "ready_for_manual_send";
         String providerNote = "Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_FROM_NUMBER to enable automated SMS.";
 
-        if (twilioConfigured) {
+        if (schedulerService.isAnyGatewayConfigured()) {
             try {
-                sendTwilioSms(e164Phone, message);
+                schedulerService.sendTwilioMessage(
+                        schedulerService.getActiveFromNumber(),
+                        schedulerService.formatDestination(e164Phone),
+                        message);
                 delivered = true;
-                deliveryStatus = "sent_via_twilio";
-                providerNote = "SMS sent to " + e164Phone;
+                deliveryStatus = schedulerService.isWhatsappConfigured() ? "sent_via_whatsapp" : "sent_via_sms";
+                providerNote = "Message sent automatically to " + e164Phone;
             } catch (Exception ex) {
                 deliveryStatus = "twilio_failed";
-                providerNote = "Automated SMS failed: " + ex.getMessage();
+                providerNote = "Automated delivery failed: " + ex.getMessage();
             }
         }
 
@@ -140,87 +229,44 @@ public class ReminderController {
         return ResponseEntity.ok(result);
     }
 
-    private String fetchWeatherSummary(LocalDate targetDate, String city, double lat, double lon) {
-        long daysAhead = ChronoUnit.DAYS.between(LocalDate.now(), targetDate);
-        if (daysAhead < 0) {
-            return "Date is in the past (no live forecast).";
-        }
-        if (daysAhead > 15) {
-            return "Live forecast unlocks within 16 days of " + targetDate + ".";
-        }
+    private Map<String, Object> toMap(Reminder r) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", r.getId());
+        m.put("workspace", r.getWorkspaceKey());
+        m.put("date", r.getNoteDate().toString());
+        m.put("phone", r.getPhone());
+        m.put("city", r.getCity());
+        m.put("content", r.getContent());
+        m.put("enabled", r.isEnabled());
+        m.put("lastSentDate", r.getLastSentDate() == null ? null : r.getLastSentDate().toString());
+        m.put("lastStatus", r.getLastStatus());
+        m.put("lastError", r.getLastError());
+        m.put("updatedAt", r.getUpdatedAt() == null ? null : r.getUpdatedAt().toString());
+        return m;
+    }
 
+    private String normalizePhone(String raw) {
+        String trimmed = raw == null ? "" : raw.trim();
+        if (!PHONE_PATTERN.matcher(trimmed).matches()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Enter a valid mobile number (e.g. +919876543210).");
+        }
+        String digits = trimmed.replaceAll("[^0-9]", "");
+        return "+" + digits;
+    }
+
+    private String validateWorkspace(String raw) {
+        String ws = raw == null ? "" : raw.trim();
+        if (!WORKSPACE_PATTERN.matcher(ws).matches()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid workspace key.");
+        }
+        return ws;
+    }
+
+    private LocalDate parseDate(String raw) {
         try {
-            String url = "https://api.open-meteo.com/v1/forecast"
-                    + "?latitude=" + lat
-                    + "&longitude=" + lon
-                    + "&timezone=auto"
-                    + "&start_date=" + targetDate
-                    + "&end_date=" + targetDate
-                    + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max";
-
-            HttpRequest req = HttpRequest.newBuilder(URI.create(url))
-                    .timeout(Duration.ofSeconds(8))
-                    .GET()
-                    .build();
-
-            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
-            if (resp.statusCode() != 200) {
-                return "Weather service unavailable (HTTP " + resp.statusCode() + ").";
-            }
-
-            JsonNode daily = objectMapper.readTree(resp.body()).path("daily");
-            if (!daily.has("temperature_2m_max") || daily.path("temperature_2m_max").isEmpty()) {
-                return "No forecast available for " + targetDate + ".";
-            }
-
-            int code = daily.path("weather_code").path(0).asInt(0);
-            double max = daily.path("temperature_2m_max").path(0).asDouble();
-            double min = daily.path("temperature_2m_min").path(0).asDouble();
-            int rain = daily.path("precipitation_probability_max").path(0).asInt(0);
-
-            return describeWmo(code) + ", "
-                    + Math.round(max) + "°C / " + Math.round(min) + "°C, "
-                    + "rain chance " + rain + "%";
+            return LocalDate.parse(raw.trim());
         } catch (Exception ex) {
-            return "Unable to fetch live weather right now.";
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid date. Expected YYYY-MM-DD.");
         }
-    }
-
-    private void sendTwilioSms(String toPhone, String body) throws Exception {
-        String form = "To=" + URLEncoder.encode(toPhone, StandardCharsets.UTF_8)
-                + "&From=" + URLEncoder.encode(twilioFrom, StandardCharsets.UTF_8)
-                + "&Body=" + URLEncoder.encode(body, StandardCharsets.UTF_8);
-
-        String auth = Base64.getEncoder().encodeToString(
-                (twilioSid + ":" + twilioToken).getBytes(StandardCharsets.UTF_8));
-
-        HttpRequest req = HttpRequest.newBuilder(
-                URI.create("https://api.twilio.com/2010-04-01/Accounts/" + twilioSid + "/Messages.json"))
-                .timeout(Duration.ofSeconds(12))
-                .header("Authorization", "Basic " + auth)
-                .header("Content-Type", "application/x-www-form-urlencoded")
-                .POST(HttpRequest.BodyPublishers.ofString(form))
-                .build();
-
-        HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
-        if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
-            throw new IllegalStateException("Twilio HTTP " + resp.statusCode());
-        }
-    }
-
-    private static String describeWmo(int code) {
-        return switch (code) {
-            case 0 -> "Clear sky";
-            case 1 -> "Mainly clear";
-            case 2 -> "Partly cloudy";
-            case 3 -> "Overcast";
-            case 45, 48 -> "Fog";
-            case 51, 53, 55, 56, 57 -> "Drizzle";
-            case 61, 63, 65, 66, 67 -> "Rain";
-            case 71, 73, 75, 77, 85, 86 -> "Snow";
-            case 80, 81, 82 -> "Rain showers";
-            case 95, 96, 99 -> "Thunderstorm";
-            default -> "Cloudy";
-        };
     }
 }

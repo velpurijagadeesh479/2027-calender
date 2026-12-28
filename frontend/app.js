@@ -683,6 +683,7 @@
         render();
         showToast("Saved to workspace");
         maybeAutoNotify(iso, content);
+        scheduleAutoReminderIfPossible(iso, content);
       } catch (err) {
         showBanner(err.message);
       }
@@ -776,6 +777,33 @@
 
   function composeReminderMessage(iso, noteText) {
     return `Gridday Reminder (${iso})\nNote: ${noteText}\nWeather (${drawerCity.name}): ${drawerWeatherSummary}`;
+  }
+
+  async function scheduleAutoReminderIfPossible(iso, content) {
+    if (!state.syncEnabled || !state.connected) return;
+    const rawPhone = (el.reminderPhoneInput.value || (window.AppShell ? window.AppShell.getProfile().phone : "")).trim();
+    if (!/^\+?[0-9][0-9\s()-]{6,18}$/.test(rawPhone)) return;
+    const digits = rawPhone.replace(/[^0-9]/g, "");
+    const e164 = `+${digits}`;
+    try {
+      const res = await apiFetch("/api/reminders/schedule", {
+        method: "POST",
+        body: JSON.stringify({
+          workspace: state.workspace,
+          phone: e164,
+          date: iso,
+          note: content,
+          city: drawerCity.name,
+          lat: drawerCity.lat,
+          lon: drawerCity.lon
+        })
+      });
+      el.reminderHint.textContent = res.autoDeliveryReady
+        ? `Auto-scheduled for ${iso} at 08:00 IST to ${e164}`
+        : `Queued for ${iso} at 08:00 IST. Add Twilio env vars on the backend to enable carrier SMS`;
+    } catch {
+      // Non-fatal: note is already saved
+    }
   }
 
   function maybeAutoNotify(iso, content) {
@@ -884,6 +912,9 @@
         await apiFetch(`/api/notes/${encodeURIComponent(iso)}?workspace=${encodeURIComponent(state.workspace)}`, {
           method: "DELETE"
         });
+        apiFetch(`/api/reminders/${encodeURIComponent(iso)}?workspace=${encodeURIComponent(state.workspace)}`, {
+          method: "DELETE"
+        }).catch(() => {});
         delete state.notes[iso];
         el.noteTextarea.value = "";
         el.deleteNoteBtn.classList.add("hidden");

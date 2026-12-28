@@ -8,6 +8,8 @@
     unitCBtn: document.getElementById("unitCBtn"),
     unitFBtn: document.getElementById("unitFBtn"),
     enableNotifBtn: document.getElementById("enableNotifBtn"),
+    gatewayStatusBadge: document.getElementById("gatewayStatusBadge"),
+    gatewayStatusDesc: document.getElementById("gatewayStatusDesc"),
     syncStatusText: document.getElementById("syncStatusText"),
     syncForm: document.getElementById("syncSettingsForm"),
     apiBase: document.getElementById("settingsApiBase"),
@@ -66,6 +68,7 @@
     el.unitFBtn.addEventListener("click", () => setUnit("F"));
     syncNotifButton();
     el.enableNotifBtn.addEventListener("click", requestNotifPermission);
+    checkGatewayStatus();
 
     el.syncForm.addEventListener("submit", saveSyncSettings);
     el.testApiBtn.addEventListener("click", testApiConnection);
@@ -125,6 +128,26 @@
     const perm = await Notification.requestPermission();
     syncNotifButton();
     showToast(perm === "granted" ? "Browser alerts enabled" : "Notification permission not granted");
+  }
+
+  async function checkGatewayStatus() {
+    const apiBase = (el.apiBase.value || "http://localhost:8080").trim().replace(/\/+$/, "");
+    try {
+      const res = await fetch(`${apiBase}/api/reminders/status`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data.autoDeliveryReady) {
+        const channel = data.whatsappConfigured ? "WhatsApp" : "SMS";
+        el.gatewayStatusBadge.textContent = `${channel} active`;
+        el.gatewayStatusDesc.textContent = `Auto-sending daily via Twilio (${data.timezone})`;
+      } else {
+        el.gatewayStatusBadge.textContent = "Needs Twilio env";
+        el.gatewayStatusDesc.textContent = "Scheduler ready — set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_FROM_NUMBER";
+      }
+    } catch {
+      el.gatewayStatusBadge.textContent = "API offline";
+      el.gatewayStatusDesc.textContent = "Start the backend API with npm run dev to enable automatic scheduling";
+    }
   }
 
   function setUnit(unit) {
