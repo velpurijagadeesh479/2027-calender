@@ -8,9 +8,15 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(name = "holidays")
+@Table(
+        name = "holidays",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uq_holidays_region_date_title",
+                columnNames = {"region", "holiday_date", "title"})
+)
 public class Holiday {
 
     @Id
@@ -39,6 +45,23 @@ public class Holiday {
     private String source;
 
     public Holiday() {
+    }
+
+    public Holiday(
+            Integer year,
+            LocalDate holidayDate,
+            String title,
+            String category,
+            String region,
+            boolean tentative,
+            String source) {
+        this.year = year;
+        this.holidayDate = holidayDate;
+        this.title = title;
+        this.category = category;
+        this.region = region;
+        this.tentative = tentative;
+        this.source = source;
     }
 
     public Long getId() {

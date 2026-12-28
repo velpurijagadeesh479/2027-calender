@@ -1,8 +1,8 @@
 package com.example.calendar2027.controller;
 
 import java.sql.Date;
-import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 import org.springframework.http.HttpStatus;
@@ -45,14 +46,6 @@ public class NoteController {
             DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT);
     private static final DateTimeFormatter STRICT_MONTH =
             DateTimeFormatter.ofPattern("uuuu-MM").withResolverStyle(ResolverStyle.STRICT);
-
-    private static final String UPSERT_SQL = """
-            INSERT INTO notes (workspace_key, note_date, content, updated_at)
-            VALUES (?, ?, ?, CURRENT_TIMESTAMP)
-            ON CONFLICT (workspace_key, note_date)
-            DO UPDATE SET content = EXCLUDED.content, updated_at = CURRENT_TIMESTAMP
-            RETURNING id, workspace_key, note_date, content, updated_at
-            """;
 
     private final NoteRepository noteRepository;
     private final JdbcTemplate jdbcTemplate;
@@ -169,20 +162,17 @@ public class NoteController {
     }
 
     private NoteResponse executeUpsert(String workspaceKey, LocalDate noteDate, String content) {
-        return jdbcTemplate.queryForObject(
-                UPSERT_SQL,
-                (rs, rowNum) -> {
-                    Timestamp ts = rs.getTimestamp("updated_at");
-                    return new NoteResponse(
-                            rs.getLong("id"),
-                            rs.getString("workspace_key"),
-                            rs.getDate("note_date").toLocalDate(),
-                            rs.getString("content"),
-                            ts == null ? null : ts.toLocalDateTime());
-                },
-                workspaceKey,
-                Date.valueOf(noteDate),
-                content);
+        LocalDateTime now = LocalDateTime.now();
+        Optional<Note> existing = noteRepository.findByWorkspaceKeyAndNoteDate(workspaceKey, noteDate);
+        Note entity;
+        if (existing.isPresent()) {
+            entity = existing.get();
+            entity.setContent(content);
+            entity.setUpdatedAt(now);
+        } else {
+            entity = new Note(workspaceKey, noteDate, content, now);
+        }
+        return NoteResponse.from(noteRepository.saveAndFlush(entity));
     }
 
     private String resolveWorkspace(String queryWorkspace, String bodyWorkspace) {

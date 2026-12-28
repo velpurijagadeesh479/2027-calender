@@ -1,5 +1,8 @@
-# Maven / Java build output
+# Maven / Java build output & local H2 database
 backend/target/
+backend/data/
+*.mv.db
+*.trace.db
 *.class
 *.jar
 *.war

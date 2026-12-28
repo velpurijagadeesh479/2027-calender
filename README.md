@@ -32,7 +32,23 @@ calendar-2027/
 
 ---
 
-## Step 1 & 2: Set Up PostgreSQL & Seed 2027 Holidays
+## Quick Start (Default: H2 File Database — Zero Setup)
+
+By default, the backend runs on a persistent **H2 file database** (`backend/data/calendar_2027.mv.db`, PostgreSQL compatibility mode) and **automatically creates the tables and seeds all 55 verified 2027 AP holidays idempotently** on startup.
+
+**Command Prompt (`cmd.exe`):**
+```cmd
+mvn -f "D:\2027 Calendar\backend\pom.xml" spring-boot:run
+```
+
+- API base URL: `http://localhost:8080`
+- H2 web console: `http://localhost:8080/h2-console`
+  - JDBC URL: `jdbc:h2:file:./data/calendar_2027;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;NON_KEYWORDS=YEAR;AUTO_SERVER=TRUE`
+  - User Name: `sa` (Password: leave blank)
+
+---
+
+## Step 1 & 2: Optional PostgreSQL Setup & Seed (Production)
 
 ### Option A — Local PostgreSQL
 

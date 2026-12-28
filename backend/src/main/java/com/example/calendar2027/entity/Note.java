@@ -37,6 +37,21 @@ public class Note {
     public Note() {
     }
 
+    public Note(String workspaceKey, LocalDate noteDate, String content, LocalDateTime updatedAt) {
+        this.workspaceKey = workspaceKey;
+        this.noteDate = noteDate;
+        this.content = content;
+        this.updatedAt = updatedAt;
+    }
+
+    public void setContent(String content) {
+        this.content = content;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+
     public Long getId() {
         return id;
     }
