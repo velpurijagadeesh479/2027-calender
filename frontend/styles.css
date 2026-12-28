@@ -18,8 +18,16 @@
 
   /* Single chrome accent: archival vermilion ink */
   --accent: #9f3a1f;
+  --accent-fg: #fdfbf7;
   --accent-soft: #f5e6e0;
   --accent-border: rgba(159, 58, 31, 0.28);
+
+  /* Buttons & surfaces */
+  --primary-hover: #332d26;
+  --danger-hover: #f5d4d4;
+  --danger-border: rgba(185, 28, 28, 0.22);
+  --tab-hover: rgba(253, 251, 247, 0.6);
+  --backdrop: rgba(31, 27, 22, 0.28);
 
   /* Semantic */
   --positive: #16a34a;
@@ -65,6 +73,65 @@
   --t-enter: 340ms;
 }
 
+/* Warm archival dark ramp (follows unslop dark tokens) */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #161513;
+  --surface: #1c1a18;
+  --raised: #262421;
+  --surface-off: #181714;
+
+  --text: #efe9de;
+  --text-secondary: #b8b0a3;
+  --text-muted: #968f83;
+
+  --hairline: rgba(239, 233, 222, 0.08);
+  --hairline-strong: rgba(239, 233, 222, 0.14);
+
+  --accent: #e07b5c;
+  --accent-fg: #161513;
+  --accent-soft: rgba(224, 123, 92, 0.14);
+  --accent-border: rgba(224, 123, 92, 0.36);
+
+  --primary-hover: #dfd7c9;
+  --danger-hover: rgba(229, 72, 77, 0.24);
+  --danger-border: rgba(229, 72, 77, 0.32);
+  --tab-hover: rgba(239, 233, 222, 0.06);
+  --backdrop: rgba(8, 7, 6, 0.6);
+
+  --positive: #4cc38a;
+  --negative: #f08084;
+  --negative-soft: rgba(229, 72, 77, 0.14);
+
+  --national-fg: #f2b09b;
+  --national-bg: rgba(217, 107, 74, 0.18);
+  --national-dot: #e07b5c;
+
+  --state-fg: #96dad1;
+  --state-bg: rgba(56, 152, 140, 0.18);
+  --state-dot: #4db3a6;
+
+  --festival-fg: #f0a9c4;
+  --festival-bg: rgba(196, 86, 126, 0.18);
+  --festival-dot: #d96b96;
+
+  --optional-fg: #b6c3eb;
+  --optional-bg: rgba(116, 136, 198, 0.18);
+  --optional-dot: #8296d1;
+
+  --shadow-sm: none;
+  --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="dark"] .icon-moon {
+  display: none;
+}
+
+:root:not([data-theme="dark"]) .icon-sun {
+  display: none;
+}
+
 *,
 *::before,
 *::after {
@@ -83,6 +150,8 @@ body {
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.45;
+  transition: background-color var(--t-med) var(--ease),
+              color var(--t-med) var(--ease);
 }
 
 .hidden {
@@ -251,7 +320,7 @@ body {
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #332d26;
+  background: var(--primary-hover);
 }
 
 .btn-secondary {
@@ -267,11 +336,11 @@ body {
 .btn-danger {
   background: var(--negative-soft);
   color: var(--negative);
-  border-color: rgba(185, 28, 28, 0.22);
+  border-color: var(--danger-border);
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: #f5d4d4;
+  background: var(--danger-hover);
 }
 
 .btn-icon {
@@ -405,7 +474,7 @@ body {
   padding: 12px 16px;
   border-radius: var(--r-control);
   background: var(--negative-soft);
-  border: 1px solid rgba(185, 28, 28, 0.22);
+  border: 1px solid var(--danger-border);
   color: var(--negative);
   display: flex;
   justify-content: space-between;
@@ -561,7 +630,7 @@ body {
 
 .month-tab:hover {
   color: var(--text);
-  background: rgba(253, 251, 247, 0.6);
+  background: var(--tab-hover);
 }
 
 .month-tab.active {
@@ -688,7 +757,7 @@ body {
 
 .day-cell.today .day-num {
   background: var(--accent);
-  color: var(--surface);
+  color: var(--accent-fg);
 }
 
 .day-badges {
@@ -894,7 +963,7 @@ body {
 .drawer-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(31, 27, 22, 0.28);
+  background: var(--backdrop);
   z-index: 40;
   opacity: 0;
   transition: opacity var(--t-med) var(--ease);
@@ -1119,6 +1188,7 @@ kbd {
   .enter-rise {
     animation: none;
   }
+  body,
   .drawer,
   .drawer-backdrop,
   .btn,
