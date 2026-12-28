@@ -11,10 +11,8 @@
         const saved = localStorage.getItem("calendar_2027_theme");
         const dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
         document.documentElement.dataset.theme = dark ? "dark" : "light";
-        const skyMode = localStorage.getItem("calendar_2027_sky_mode") || "auto";
         const h = new Date().getHours();
-        const autoSky = h >= 5 && h < 12 ? "morning" : h < 17 ? "afternoon" : h < 21 ? "evening" : "night";
-        document.documentElement.dataset.sky = skyMode === "auto" ? autoSky : skyMode;
+        document.documentElement.dataset.sky = h >= 5 && h < 12 ? "morning" : h < 17 ? "afternoon" : h < 21 ? "evening" : "night";
       } catch {
         document.documentElement.dataset.theme = "light";
         document.documentElement.dataset.sky = "morning";
@@ -168,20 +166,6 @@
               <div class="segmented" role="group" aria-label="Color mode">
                 <button class="seg-btn" id="themeLightBtn" type="button">Light</button>
                 <button class="seg-btn" id="themeDarkBtn" type="button">Dark</button>
-              </div>
-            </div>
-            <div class="setting-row">
-              <div>
-                <p class="setting-title">Time-of-day background</p>
-                <p class="setting-desc">Follows your local clock for sunny morning, afternoon, sunset evening, and starry night</p>
-              </div>
-              <div class="segmented segmented-wrap" role="group" aria-label="Time-of-day background">
-                <button class="seg-btn" data-sky-btn="auto" type="button">Auto</button>
-                <button class="seg-btn" data-sky-btn="morning" type="button">Morning</button>
-                <button class="seg-btn" data-sky-btn="afternoon" type="button">Afternoon</button>
-                <button class="seg-btn" data-sky-btn="evening" type="button">Evening</button>
-                <button class="seg-btn" data-sky-btn="night" type="button">Night</button>
-                <button class="seg-btn" data-sky-btn="off" type="button">Off</button>
               </div>
             </div>
           </section>

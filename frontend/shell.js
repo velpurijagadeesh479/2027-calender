@@ -8,8 +8,7 @@
     syncSettings: "calendar_2027_sync_settings",
     showWeeklyOffs: "calendar_2027_show_offs",
     weatherCity: "calendar_2027_weather_city",
-    weatherUnit: "calendar_2027_weather_unit",
-    skyMode: "calendar_2027_sky_mode"
+    weatherUnit: "calendar_2027_weather_unit"
   };
 
   function getProfile() {
@@ -60,14 +59,6 @@
   }
 
   function getSkyMode() {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.skyMode);
-      if (["auto", "morning", "afternoon", "evening", "night", "off"].includes(saved)) {
-        return saved;
-      }
-    } catch {
-      // ignore
-    }
     return "auto";
   }
 
@@ -188,32 +179,14 @@
     return layer;
   }
 
-  function applySkyBackground(mode = getSkyMode(), persist = false) {
-    const valid = ["auto", "morning", "afternoon", "evening", "night", "off"].includes(mode)
-      ? mode
-      : "auto";
-    if (persist) {
-      try {
-        localStorage.setItem(STORAGE_KEYS.skyMode, valid);
-      } catch {
-        // ignore
-      }
-    }
-    const resolved = valid === "auto" ? getTimeOfDay() : valid;
+  function applySkyBackground() {
+    const resolved = getTimeOfDay();
     document.documentElement.dataset.sky = resolved;
 
     const layer = ensureSkyBackdrop();
-    if (resolved === "off") {
-      layer.innerHTML = "";
-    } else {
-      layer.innerHTML = SKY_SCENES[resolved] || "";
-    }
+    layer.innerHTML = SKY_SCENES[resolved] || "";
 
-    document.querySelectorAll("[data-quick-sky]").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.quickSky === valid);
-    });
-
-    window.dispatchEvent(new CustomEvent("app:skychange", { detail: { mode: valid, sky: resolved } }));
+    window.dispatchEvent(new CustomEvent("app:skychange", { detail: { mode: "auto", sky: resolved } }));
     return resolved;
   }
 
@@ -340,7 +313,6 @@
     const now = new Date();
     const clockTimeEl = document.getElementById("sidebarClockTime");
     const clockDateEl = document.getElementById("sidebarClockDate");
-    const clockPeriodEl = document.getElementById("sidebarClockPeriod");
     if (clockTimeEl) clockTimeEl.textContent = formatLiveTime(now);
     if (clockDateEl) {
       clockDateEl.textContent = now.toLocaleDateString("en-IN", {
@@ -349,17 +321,6 @@
         month: "short",
         year: "numeric"
       });
-    }
-    if (clockPeriodEl) {
-      const sky = document.documentElement.dataset.sky || getTimeOfDay(now.getHours());
-      const labels = {
-        morning: "Morning sky",
-        afternoon: "Afternoon sky",
-        evening: "Evening sky",
-        night: "Night sky",
-        off: "Plain theme"
-      };
-      clockPeriodEl.textContent = labels[sky] || "Auto sky";
     }
   }
 
@@ -377,36 +338,8 @@
     const dateEl = document.createElement("span");
     dateEl.id = "sidebarClockDate";
     dateEl.className = "sidebar-clock-date";
-    const periodEl = document.createElement("span");
-    periodEl.id = "sidebarClockPeriod";
-    periodEl.className = "sidebar-clock-period";
     clock.appendChild(timeEl);
     clock.appendChild(dateEl);
-    clock.appendChild(periodEl);
-
-    const previewRow = document.createElement("div");
-    previewRow.className = "sky-quick-row";
-    previewRow.setAttribute("role", "group");
-    previewRow.setAttribute("aria-label", "Preview sky background");
-    [
-      ["auto", "Auto"],
-      ["morning", "AM"],
-      ["evening", "Eve"],
-      ["night", "Night"]
-    ].forEach(([mode, label]) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = `sky-quick-btn${getSkyMode() === mode ? " active" : ""}`;
-      b.dataset.quickSky = mode;
-      b.textContent = label;
-      b.title = mode === "auto" ? "Automatic by local time" : `Preview ${mode} background`;
-      b.addEventListener("click", () => {
-        applySkyBackground(mode, true);
-        updateClock();
-      });
-      previewRow.appendChild(b);
-    });
-    clock.appendChild(previewRow);
 
     brand.insertAdjacentElement("afterend", clock);
     updateClock();
@@ -438,21 +371,18 @@
     initMobileDrawer();
     updateShellUI();
 
-    // Keep live clock ticking, greeting fresh, and sky aligned with time of day
+    // Keep live clock ticking, greeting fresh, and sky automatically synced with local time
     setInterval(() => {
       updateClock();
       updateShellUI();
-      if (getSkyMode() === "auto") {
-        const expected = getTimeOfDay();
-        if (document.documentElement.dataset.sky !== expected) {
-          applySkyBackground("auto", false);
-        }
+      const expected = getTimeOfDay();
+      if (document.documentElement.dataset.sky !== expected) {
+        applySkyBackground();
       }
     }, 1000);
-    window.addEventListener("app:skychange", updateClock);
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && getSkyMode() === "auto") {
-        applySkyBackground("auto", false);
+      if (!document.hidden) {
+        applySkyBackground();
         updateClock();
         updateShellUI();
       }
@@ -460,7 +390,6 @@
     window.addEventListener("storage", (e) => {
       if (e.key === STORAGE_KEYS.profile) updateShellUI();
       if (e.key === STORAGE_KEYS.theme && e.newValue) applyTheme(e.newValue, false);
-      if (e.key === STORAGE_KEYS.skyMode) applySkyBackground(e.newValue || "auto", false);
     });
   }
 

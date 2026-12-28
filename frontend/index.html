@@ -11,10 +11,8 @@
         const saved = localStorage.getItem("calendar_2027_theme");
         const dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
         document.documentElement.dataset.theme = dark ? "dark" : "light";
-        const skyMode = localStorage.getItem("calendar_2027_sky_mode") || "auto";
         const h = new Date().getHours();
-        const autoSky = h >= 5 && h < 12 ? "morning" : h < 17 ? "afternoon" : h < 21 ? "evening" : "night";
-        document.documentElement.dataset.sky = skyMode === "auto" ? autoSky : skyMode;
+        document.documentElement.dataset.sky = h >= 5 && h < 12 ? "morning" : h < 17 ? "afternoon" : h < 21 ? "evening" : "night";
       } catch {
         document.documentElement.dataset.theme = "light";
         document.documentElement.dataset.sky = "morning";
