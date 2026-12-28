@@ -1,0 +1,27 @@
+# Maven / Java build output
+backend/target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+
+# Local environment & secrets
+.env
+.env.local
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+.DS_Store
+Thumbs.db
+
+# Node (if used locally)
+node_modules/
