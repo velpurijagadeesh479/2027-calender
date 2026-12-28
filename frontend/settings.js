@@ -7,6 +7,7 @@
     weeklyOffsSetting: document.getElementById("weeklyOffsSetting"),
     unitCBtn: document.getElementById("unitCBtn"),
     unitFBtn: document.getElementById("unitFBtn"),
+    enableNotifBtn: document.getElementById("enableNotifBtn"),
     syncStatusText: document.getElementById("syncStatusText"),
     syncForm: document.getElementById("syncSettingsForm"),
     apiBase: document.getElementById("settingsApiBase"),
@@ -63,6 +64,8 @@
 
     el.unitCBtn.addEventListener("click", () => setUnit("C"));
     el.unitFBtn.addEventListener("click", () => setUnit("F"));
+    syncNotifButton();
+    el.enableNotifBtn.addEventListener("click", requestNotifPermission);
 
     el.syncForm.addEventListener("submit", saveSyncSettings);
     el.testApiBtn.addEventListener("click", testApiConnection);
@@ -93,6 +96,35 @@
     }
     el.unitCBtn.classList.toggle("active", unit === "C");
     el.unitFBtn.classList.toggle("active", unit === "F");
+  }
+
+  function syncNotifButton() {
+    if (!("Notification" in window)) {
+      el.enableNotifBtn.textContent = "Unsupported";
+      el.enableNotifBtn.disabled = true;
+      return;
+    }
+    if (Notification.permission === "granted") {
+      el.enableNotifBtn.textContent = "Alerts enabled";
+    } else if (Notification.permission === "denied") {
+      el.enableNotifBtn.textContent = "Blocked in browser";
+    } else {
+      el.enableNotifBtn.textContent = "Enable alerts";
+    }
+  }
+
+  async function requestNotifPermission() {
+    if (!("Notification" in window)) return;
+    if (Notification.permission === "granted") {
+      new Notification("Gridday alerts active", {
+        body: "You will receive calendar note and weather reminders here."
+      });
+      showToast("Test notification sent");
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    syncNotifButton();
+    showToast(perm === "granted" ? "Browser alerts enabled" : "Notification permission not granted");
   }
 
   function setUnit(unit) {

@@ -23,6 +23,7 @@
             role: typeof parsed.role === "string" ? parsed.role.trim() : "",
             location: typeof parsed.location === "string" ? parsed.location.trim() : "",
             email: typeof parsed.email === "string" ? parsed.email.trim() : "",
+            phone: typeof parsed.phone === "string" ? parsed.phone.trim() : "",
             bio: typeof parsed.bio === "string" ? parsed.bio.trim() : ""
           };
         }
@@ -30,7 +31,7 @@
     } catch {
       // ignore corrupted profile
     }
-    return { name: "", role: "", location: "", email: "", bio: "" };
+    return { name: "", role: "", location: "", email: "", phone: "", bio: "" };
   }
 
   function saveProfile(profile) {
@@ -39,6 +40,7 @@
       role: (profile.role || "").trim().slice(0, 80),
       location: (profile.location || "").trim().slice(0, 80),
       email: (profile.email || "").trim().slice(0, 120),
+      phone: (profile.phone || "").trim().slice(0, 24),
       bio: (profile.bio || "").trim().slice(0, 400)
     };
     try {

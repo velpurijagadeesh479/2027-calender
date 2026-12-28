@@ -6,6 +6,7 @@
     name: document.getElementById("profileName"),
     role: document.getElementById("profileRole"),
     email: document.getElementById("profileEmail"),
+    phone: document.getElementById("profilePhone"),
     location: document.getElementById("profileLocation"),
     bio: document.getElementById("profileBio"),
     clearBtn: document.getElementById("clearProfileBtn"),
@@ -23,6 +24,7 @@
     el.name.value = profile.name;
     el.role.value = profile.role;
     el.email.value = profile.email;
+    el.phone.value = profile.phone;
     el.location.value = profile.location;
     el.bio.value = profile.bio;
     renderPreview();
@@ -38,6 +40,7 @@
         name: el.name.value,
         role: el.role.value,
         email: el.email.value,
+        phone: el.phone.value,
         location: el.location.value,
         bio: el.bio.value
       });
@@ -50,6 +53,7 @@
       el.name.value = "";
       el.role.value = "";
       el.email.value = "";
+      el.phone.value = "";
       el.location.value = "";
       el.bio.value = "";
       window.AppShell.saveProfile({});
@@ -112,6 +116,7 @@
 
     const rows = [
       ["Greeting preview", window.AppShell.getGreeting(el.name.value.trim())],
+      ["Mobile number", el.phone.value.trim() || "Not set"],
       ["Local notes saved", String(noteCount)],
       ["Storage mode", syncLabel],
       ["Weather city", `${cityLabel} (${unit})`],

@@ -75,8 +75,18 @@
     noteMeta: document.getElementById("noteMeta"),
     saveNoteBtn: document.getElementById("saveNoteBtn"),
     deleteNoteBtn: document.getElementById("deleteNoteBtn"),
+    reminderCityLabel: document.getElementById("reminderCityLabel"),
+    drawerWeatherText: document.getElementById("drawerWeatherText"),
+    reminderPhoneInput: document.getElementById("reminderPhoneInput"),
+    sendNotifBtn: document.getElementById("sendNotifBtn"),
+    sendWhatsappBtn: document.getElementById("sendWhatsappBtn"),
+    sendSmsBtn: document.getElementById("sendSmsBtn"),
+    reminderHint: document.getElementById("reminderHint"),
     toast: document.getElementById("toast")
   };
+
+  let drawerWeatherSummary = "Forecast unavailable";
+  let drawerCity = { name: "Vijayawada", lat: 16.5062, lon: 80.6480 };
 
   let toastTimer = null;
   let drawerHideTimer = null;
@@ -268,6 +278,9 @@
     el.noteTextarea.addEventListener("input", updateCharCount);
     el.noteForm.addEventListener("submit", handleSaveNote);
     el.deleteNoteBtn.addEventListener("click", handleDeleteNote);
+    el.sendNotifBtn.addEventListener("click", sendBrowserReminder);
+    el.sendWhatsappBtn.addEventListener("click", () => sendPhoneReminder("whatsapp"));
+    el.sendSmsBtn.addEventListener("click", () => sendPhoneReminder("sms"));
 
     el.noteTextarea.addEventListener("keydown", (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
@@ -621,6 +634,7 @@
       ? `Saved ${new Date(existing.updatedAt).toLocaleString()}`
       : (state.syncEnabled && state.connected ? `Workspace: ${state.workspace}` : "Stored locally");
     updateCharCount();
+    loadDrawerReminder(iso);
 
     el.drawerBackdrop.classList.remove("hidden");
     el.noteDrawer.classList.remove("hidden");
@@ -668,6 +682,7 @@
         el.noteMeta.textContent = `Synced ${new Date(state.notes[iso].updatedAt).toLocaleString()}`;
         render();
         showToast("Saved to workspace");
+        maybeAutoNotify(iso, content);
       } catch (err) {
         showBanner(err.message);
       }
@@ -679,6 +694,183 @@
       el.noteMeta.textContent = `Saved ${new Date(now).toLocaleString()}`;
       render();
       showToast("Saved locally");
+      maybeAutoNotify(iso, content);
+    }
+  }
+
+  function getSavedWeatherCity() {
+    try {
+      const raw = localStorage.getItem("calendar_2027_weather_city");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.lat === "number" && typeof parsed.lon === "number" && parsed.name) {
+          return parsed;
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return { name: "Vijayawada", lat: 16.5062, lon: 80.6480 };
+  }
+
+  function describeWmoShort(code) {
+    const map = {
+      0: "Clear sky", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast",
+      45: "Fog", 48: "Fog", 51: "Light drizzle", 53: "Drizzle", 55: "Dense drizzle",
+      61: "Light rain", 63: "Rain", 65: "Heavy rain", 80: "Rain showers",
+      81: "Moderate showers", 82: "Heavy showers", 95: "Thunderstorm",
+      96: "Thunderstorm with hail", 99: "Heavy thunderstorm"
+    };
+    return map[code] || "Cloudy";
+  }
+
+  async function loadDrawerReminder(iso) {
+    drawerCity = getSavedWeatherCity();
+    el.reminderCityLabel.textContent = drawerCity.name;
+    if (window.AppShell) {
+      const profile = window.AppShell.getProfile();
+      el.reminderPhoneInput.value = profile.phone || "";
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const [y, m, d] = iso.split("-").map(Number);
+    const target = new Date(y, m - 1, d);
+    const diffDays = Math.round((target - today) / 86_400_000);
+
+    if (diffDays < 0) {
+      drawerWeatherSummary = "Date is in the past (no live forecast)";
+      el.drawerWeatherText.textContent = drawerWeatherSummary;
+      return;
+    }
+    if (diffDays > 15) {
+      drawerWeatherSummary = `Live forecast unlocks within 16 days of ${iso}`;
+      el.drawerWeatherText.textContent = drawerWeatherSummary;
+      return;
+    }
+
+    el.drawerWeatherText.textContent = "Loading weather forecast...";
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${drawerCity.lat}&longitude=${drawerCity.lon}&timezone=auto&start_date=${iso}&end_date=${iso}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const daily = data.daily;
+      if (!daily || !daily.temperature_2m_max || daily.temperature_2m_max.length === 0) {
+        drawerWeatherSummary = "No forecast available for this date";
+      } else {
+        const unit = localStorage.getItem("calendar_2027_weather_unit") === "F" ? "F" : "C";
+        const fmt = (c) => `${Math.round(unit === "F" ? (c * 9) / 5 + 32 : c)}°${unit}`;
+        const label = describeWmoShort(daily.weather_code[0]);
+        const hi = fmt(daily.temperature_2m_max[0]);
+        const lo = fmt(daily.temperature_2m_min[0]);
+        const rain = Math.round(daily.precipitation_probability_max[0] || 0);
+        drawerWeatherSummary = `${label} · High ${hi} / Low ${lo} · Rain ${rain}%`;
+      }
+      el.drawerWeatherText.textContent = drawerWeatherSummary;
+    } catch {
+      drawerWeatherSummary = "Unable to load live weather right now";
+      el.drawerWeatherText.textContent = drawerWeatherSummary;
+    }
+  }
+
+  function composeReminderMessage(iso, noteText) {
+    return `Gridday Reminder (${iso})\nNote: ${noteText}\nWeather (${drawerCity.name}): ${drawerWeatherSummary}`;
+  }
+
+  function maybeAutoNotify(iso, content) {
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification(`Gridday · ${iso}`, {
+        body: `${content}\nWeather (${drawerCity.name}): ${drawerWeatherSummary}`
+      });
+    }
+  }
+
+  async function sendBrowserReminder() {
+    if (!state.selectedDate) return;
+    const noteText = el.noteTextarea.value.trim();
+    if (!noteText) {
+      showToast("Write a note first");
+      return;
+    }
+    if (!("Notification" in window)) {
+      showBanner("Browser notifications are not supported on this device");
+      return;
+    }
+    let perm = Notification.permission;
+    if (perm === "default") {
+      perm = await Notification.requestPermission();
+    }
+    if (perm !== "granted") {
+      showToast("Allow notifications to get alerts");
+      return;
+    }
+    new Notification(`Gridday · ${state.selectedDate}`, {
+      body: `${noteText}\nWeather (${drawerCity.name}): ${drawerWeatherSummary}`
+    });
+    showToast("Notification sent");
+  }
+
+  async function sendPhoneReminder(channel) {
+    if (!state.selectedDate) return;
+    const noteText = el.noteTextarea.value.trim();
+    if (!noteText) {
+      showToast("Write a note first");
+      return;
+    }
+    const rawPhone = el.reminderPhoneInput.value.trim();
+    if (!/^\+?[0-9][0-9\s()-]{6,18}$/.test(rawPhone)) {
+      showToast("Enter a valid mobile number (e.g. +919876543210)");
+      el.reminderPhoneInput.focus();
+      return;
+    }
+
+    if (window.AppShell) {
+      const profile = window.AppShell.getProfile();
+      if (profile.phone !== rawPhone) {
+        window.AppShell.saveProfile({ ...profile, phone: rawPhone });
+      }
+    }
+
+    const digits = rawPhone.replace(/[^0-9]/g, "");
+    const e164 = rawPhone.startsWith("+") ? `+${digits}` : `+${digits}`;
+    const msg = composeReminderMessage(state.selectedDate, noteText);
+
+    // Try backend automated SMS first when API is connected and user clicks SMS
+    if (channel === "sms" && state.syncEnabled && state.connected) {
+      try {
+        const res = await apiFetch("/api/reminders/send", {
+          method: "POST",
+          body: JSON.stringify({
+            phone: e164,
+            date: state.selectedDate,
+            note: noteText,
+            city: drawerCity.name,
+            lat: drawerCity.lat,
+            lon: drawerCity.lon
+          })
+        });
+        if (res.delivered) {
+          el.reminderHint.textContent = res.providerNote;
+          showToast(`SMS sent to ${e164}`);
+          return;
+        }
+        el.reminderHint.textContent = res.providerNote;
+        window.location.href = res.smsUrl;
+        showToast("Opening SMS app with note and weather");
+        return;
+      } catch {
+        // Fall back to native sms: link below
+      }
+    }
+
+    const encoded = encodeURIComponent(msg);
+    if (channel === "whatsapp") {
+      window.open(`https://wa.me/${digits}?text=${encoded}`, "_blank", "noopener,noreferrer");
+      showToast("Opening WhatsApp with note and weather");
+    } else {
+      window.location.href = `sms:${e164}?body=${encoded}`;
+      showToast("Opening SMS app with note and weather");
     }
   }
 

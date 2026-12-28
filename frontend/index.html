@@ -361,6 +361,32 @@
           </span>
         </div>
       </form>
+
+      <!-- Mobile Reminder + Weather Section -->
+      <section class="drawer-reminder" aria-label="Mobile reminder and weather">
+        <div class="note-label-row">
+          <span>Mobile reminder &amp; weather</span>
+          <span class="char-count" id="reminderCityLabel">Vijayawada</span>
+        </div>
+        <p class="reminder-weather" id="drawerWeatherText">Select a date to load weather</p>
+        <div class="reminder-phone-row">
+          <input
+            type="tel"
+            id="reminderPhoneInput"
+            placeholder="+91 98765 43210"
+            maxlength="24"
+            aria-label="Mobile number"
+          />
+        </div>
+        <div class="reminder-actions">
+          <button class="btn btn-secondary btn-sm" id="sendNotifBtn" type="button">Notify</button>
+          <button class="btn btn-secondary btn-sm" id="sendWhatsappBtn" type="button">WhatsApp</button>
+          <button class="btn btn-secondary btn-sm" id="sendSmsBtn" type="button">SMS</button>
+        </div>
+        <p class="reminder-hint" id="reminderHint">
+          Saves your number to Profile. Automated background SMS uses Twilio env vars on the backend API
+        </p>
+      </section>
     </div>
   </aside>
 
