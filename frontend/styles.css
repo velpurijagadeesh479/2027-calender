@@ -2302,3 +2302,127 @@ kbd {
 .chip-reset:hover {
   opacity: 0.85;
 }
+
+/* Time-of-day atmospheric backgrounds (morning, afternoon, evening, night)
+   Cards remain solid (--surface) so text contrast stays crisp in every scene. */
+body {
+  position: relative;
+  min-height: 100vh;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity var(--t-enter) var(--ease),
+              background var(--t-enter) var(--ease);
+}
+
+/* Off: plain archival neutral ramp */
+:root[data-sky="off"] body::before {
+  opacity: 0;
+}
+
+/* Morning (05:00 - 11:59): crisp sunlit golden-sky wash */
+:root[data-sky="morning"]:not([data-theme="dark"]) body::before {
+  background:
+    radial-gradient(circle at 86% 12%, rgba(251, 191, 76, 0.42) 0%, rgba(253, 224, 152, 0.18) 22%, rgba(253, 224, 152, 0) 48%),
+    linear-gradient(180deg, #dfedf8 0%, #f5ebd8 52%, #f7f4ee 100%);
+}
+
+:root[data-sky="morning"][data-theme="dark"] body::before {
+  background:
+    radial-gradient(circle at 86% 12%, rgba(235, 168, 72, 0.22) 0%, rgba(235, 168, 72, 0) 42%),
+    linear-gradient(180deg, #1d2430 0%, #241f1b 55%, #161513 100%);
+}
+
+/* Afternoon (12:00 - 16:59): bright clear sunny daylight */
+:root[data-sky="afternoon"]:not([data-theme="dark"]) body::before {
+  background:
+    radial-gradient(circle at 78% 8%, rgba(253, 224, 120, 0.34) 0%, rgba(253, 236, 178, 0.14) 24%, rgba(253, 236, 178, 0) 50%),
+    linear-gradient(180deg, #d7e9f8 0%, #ebf2f6 52%, #f7f4ee 100%);
+}
+
+:root[data-sky="afternoon"][data-theme="dark"] body::before {
+  background:
+    radial-gradient(circle at 78% 8%, rgba(168, 200, 230, 0.14) 0%, rgba(168, 200, 230, 0) 40%),
+    linear-gradient(180deg, #18222c 0%, #191a19 60%, #161513 100%);
+}
+
+/* Evening (17:00 - 20:59): warm golden-hour sunset dusk */
+:root[data-sky="evening"]:not([data-theme="dark"]) body::before {
+  background:
+    radial-gradient(circle at 82% 18%, rgba(235, 128, 86, 0.38) 0%, rgba(242, 168, 126, 0.2) 24%, rgba(242, 168, 126, 0) 52%),
+    linear-gradient(180deg, #dfd4e2 0%, #f1d9cb 48%, #f4ede6 100%);
+}
+
+:root[data-sky="evening"][data-theme="dark"] body::before {
+  background:
+    radial-gradient(circle at 82% 18%, rgba(224, 114, 72, 0.26) 0%, rgba(224, 114, 72, 0) 44%),
+    linear-gradient(180deg, #211a28 0%, #2a1d19 52%, #161513 100%);
+}
+
+/* Night (21:00 - 04:59): quiet moonlit twilight sky with subtle stars */
+:root[data-sky="night"]:not([data-theme="dark"]) body::before {
+  background:
+    radial-gradient(1.5px 1.5px at 18% 12%, rgba(255, 252, 240, 0.85) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 34% 24%, rgba(255, 252, 240, 0.65) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 56% 10%, rgba(255, 252, 240, 0.78) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 72% 28%, rgba(255, 252, 240, 0.6) 50%, transparent 100%),
+    radial-gradient(1.8px 1.8px at 84% 16%, rgba(255, 252, 240, 0.9) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 44% 8%, rgba(255, 252, 240, 0.55) 50%, transparent 100%),
+    radial-gradient(1.4px 1.4px at 92% 34%, rgba(255, 252, 240, 0.6) 50%, transparent 100%),
+    radial-gradient(circle at 86% 14%, rgba(235, 240, 252, 0.34) 0%, rgba(210, 222, 248, 0.14) 16%, rgba(210, 222, 248, 0) 38%),
+    linear-gradient(180deg, #1b2438 0%, #2f3b54 48%, #e4e1db 100%);
+}
+
+:root[data-sky="night"][data-theme="dark"] body::before {
+  background:
+    radial-gradient(1.5px 1.5px at 18% 12%, rgba(239, 233, 222, 0.75) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 34% 24%, rgba(239, 233, 222, 0.5) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 56% 10%, rgba(239, 233, 222, 0.65) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 72% 28%, rgba(239, 233, 222, 0.45) 50%, transparent 100%),
+    radial-gradient(1.8px 1.8px at 84% 16%, rgba(239, 233, 222, 0.8) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 44% 8%, rgba(239, 233, 222, 0.4) 50%, transparent 100%),
+    radial-gradient(1.4px 1.4px at 92% 34%, rgba(239, 233, 222, 0.5) 50%, transparent 100%),
+    radial-gradient(circle at 86% 14%, rgba(214, 224, 245, 0.16) 0%, rgba(214, 224, 245, 0) 36%),
+    linear-gradient(180deg, #0d1321 0%, #141a29 50%, #161513 100%);
+}
+
+/* Keep header & toolbar text legible when light mode displays the dark twilight night sky */
+:root[data-sky="night"]:not([data-theme="dark"]) .topbar .greeting-title,
+:root[data-sky="night"]:not([data-theme="dark"]) .month-display {
+  color: #f4efe6;
+}
+
+:root[data-sky="night"]:not([data-theme="dark"]) .topbar .subtitle,
+:root[data-sky="night"]:not([data-theme="dark"]) .topbar .inline-setup-link,
+:root[data-sky="night"]:not([data-theme="dark"]) .inline-check {
+  color: #d6dce8;
+}
+
+:root[data-sky="night"]:not([data-theme="dark"]) .topbar .mobile-menu-btn {
+  color: var(--text);
+}
+
+/* Keep translucent frosted clarity minimal on sidebar while preserving readability */
+.sidebar {
+  background: color-mix(in srgb, var(--surface-sidebar) 88%, transparent);
+}
+
+.topbar {
+  border-bottom-color: var(--hairline-strong);
+}
+
+.segmented-wrap {
+  flex-wrap: wrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before {
+    transition: none;
+  }
+}

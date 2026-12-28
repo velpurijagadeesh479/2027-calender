@@ -8,7 +8,8 @@
     syncSettings: "calendar_2027_sync_settings",
     showWeeklyOffs: "calendar_2027_show_offs",
     weatherCity: "calendar_2027_weather_city",
-    weatherUnit: "calendar_2027_weather_unit"
+    weatherUnit: "calendar_2027_weather_unit",
+    skyMode: "calendar_2027_sky_mode"
   };
 
   function getProfile() {
@@ -49,10 +50,47 @@
     return clean;
   }
 
+  function getTimeOfDay(hour = new Date().getHours()) {
+    if (hour >= 5 && hour < 12) return "morning";
+    if (hour >= 12 && hour < 17) return "afternoon";
+    if (hour >= 17 && hour < 21) return "evening";
+    return "night";
+  }
+
+  function getSkyMode() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.skyMode);
+      if (["auto", "morning", "afternoon", "evening", "night", "off"].includes(saved)) {
+        return saved;
+      }
+    } catch {
+      // ignore
+    }
+    return "auto";
+  }
+
+  function applySkyBackground(mode = getSkyMode(), persist = false) {
+    const valid = ["auto", "morning", "afternoon", "evening", "night", "off"].includes(mode)
+      ? mode
+      : "auto";
+    if (persist) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.skyMode, valid);
+      } catch {
+        // ignore
+      }
+    }
+    const resolved = valid === "auto" ? getTimeOfDay() : valid;
+    document.documentElement.dataset.sky = resolved;
+    window.dispatchEvent(new CustomEvent("app:skychange", { detail: { mode: valid, sky: resolved } }));
+    return resolved;
+  }
+
   function getGreetingPrefix(hour = new Date().getHours()) {
-    if (hour >= 5 && hour < 12) return "Good morning";
-    if (hour >= 12 && hour < 17) return "Good afternoon";
-    if (hour >= 17 && hour < 21) return "Good evening";
+    const tod = getTimeOfDay(hour);
+    if (tod === "morning") return "Good morning";
+    if (tod === "afternoon") return "Good afternoon";
+    if (tod === "evening") return "Good evening";
     return "Good night";
   }
 
@@ -204,6 +242,7 @@
 
   function initShell() {
     applyTheme(getTheme(), false);
+    applySkyBackground(getSkyMode(), false);
     ensureSidebarClock();
 
     document.querySelectorAll("[data-theme-toggle]").forEach((btn) => {
@@ -227,14 +266,21 @@
     initMobileDrawer();
     updateShellUI();
 
-    // Keep live clock ticking and greeting fresh across day periods
+    // Keep live clock ticking, greeting fresh, and sky aligned with time of day
     setInterval(() => {
       updateClock();
       updateShellUI();
+      if (getSkyMode() === "auto") {
+        const expected = getTimeOfDay();
+        if (document.documentElement.dataset.sky !== expected) {
+          applySkyBackground("auto", false);
+        }
+      }
     }, 1000);
     window.addEventListener("storage", (e) => {
       if (e.key === STORAGE_KEYS.profile) updateShellUI();
       if (e.key === STORAGE_KEYS.theme && e.newValue) applyTheme(e.newValue, false);
+      if (e.key === STORAGE_KEYS.skyMode) applySkyBackground(e.newValue || "auto", false);
     });
   }
 
@@ -247,6 +293,9 @@
     getInitials,
     getTheme,
     applyTheme,
+    getTimeOfDay,
+    getSkyMode,
+    applySkyBackground,
     updateShellUI,
     initShell
   };

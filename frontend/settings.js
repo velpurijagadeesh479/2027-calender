@@ -24,12 +24,23 @@
 
   function init() {
     syncThemeButtons();
+    syncSkyButtons();
     syncUnitButtons();
     loadWeeklyOffs();
     loadSyncSettings();
     updateNotesCount();
 
     window.addEventListener("app:themechange", syncThemeButtons);
+    window.addEventListener("app:skychange", syncSkyButtons);
+
+    document.querySelectorAll("[data-sky-btn]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.skyBtn;
+        const resolved = window.AppShell.applySkyBackground(mode, true);
+        syncSkyButtons();
+        showToast(mode === "auto" ? `Sky set to Auto (${resolved})` : `Sky preview: ${mode}`);
+      });
+    });
 
     el.themeLightBtn.addEventListener("click", () => {
       window.AppShell.applyTheme("light", true);
@@ -63,6 +74,13 @@
     const isDark = window.AppShell.getTheme() === "dark";
     el.themeLightBtn.classList.toggle("active", !isDark);
     el.themeDarkBtn.classList.toggle("active", isDark);
+  }
+
+  function syncSkyButtons() {
+    const mode = window.AppShell.getSkyMode();
+    document.querySelectorAll("[data-sky-btn]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.skyBtn === mode);
+    });
   }
 
   function syncUnitButtons() {
