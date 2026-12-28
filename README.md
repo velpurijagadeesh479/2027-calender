@@ -32,19 +32,23 @@ calendar-2027/
 
 ---
 
-## Quick Start (Default: H2 File Database — Zero Setup)
+## Quick Start (One Command: `npm run dev`)
 
-By default, the backend runs on a persistent **H2 file database** (`backend/data/calendar_2027.mv.db`, PostgreSQL compatibility mode) and **automatically creates the tables and seeds all 55 verified 2027 AP holidays idempotently** on startup.
+From `D:\2027 Calendar`, start **both** the frontend and the H2-backed Spring Boot API together (zero `npm install` needed):
 
-**Command Prompt (`cmd.exe`):**
 ```cmd
-mvn -f "D:\2027 Calendar\backend\pom.xml" spring-boot:run
+npm run dev
 ```
 
-- API base URL: `http://localhost:8080`
+- Frontend: `http://localhost:5500`
+- Backend API: `http://localhost:8080`
 - H2 web console: `http://localhost:8080/h2-console`
   - JDBC URL: `jdbc:h2:file:./data/calendar_2027;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;NON_KEYWORDS=YEAR;AUTO_SERVER=TRUE`
   - User Name: `sa` (Password: leave blank)
+
+Press `Ctrl+C` to stop both servers. You can also run `npm run dev:frontend` or `npm run dev:backend` individually.
+
+By default, the backend uses a persistent **H2 file database** (`backend/data/calendar_2027.mv.db`, PostgreSQL compatibility mode) and **automatically creates the tables and seeds all 55 verified 2027 AP holidays idempotently** on startup.
 
 ---
 

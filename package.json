@@ -1,0 +1,11 @@
+{
+  "name": "calendar-2027",
+  "private": true,
+  "version": "1.0.0",
+  "description": "2027 Andhra Pradesh Calendar (Spring Boot H2 API + guest-first frontend)",
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "dev:frontend": "node scripts/dev.js --frontend-only",
+    "dev:backend": "node scripts/dev.js --backend-only"
+  }
+}
