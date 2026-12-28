@@ -158,8 +158,53 @@
     });
   }
 
+  function formatLiveTime(now = new Date()) {
+    return now.toLocaleTimeString("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: true
+    });
+  }
+
+  function updateClock() {
+    const now = new Date();
+    const clockTimeEl = document.getElementById("sidebarClockTime");
+    const clockDateEl = document.getElementById("sidebarClockDate");
+    if (clockTimeEl) clockTimeEl.textContent = formatLiveTime(now);
+    if (clockDateEl) {
+      clockDateEl.textContent = now.toLocaleDateString("en-IN", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+      });
+    }
+  }
+
+  function ensureSidebarClock() {
+    if (document.getElementById("sidebarClock")) return;
+    const brand = document.querySelector(".sidebar .sidebar-brand");
+    if (!brand) return;
+    const clock = document.createElement("div");
+    clock.id = "sidebarClock";
+    clock.className = "sidebar-clock";
+    clock.setAttribute("aria-label", "Current local time");
+    const timeEl = document.createElement("span");
+    timeEl.id = "sidebarClockTime";
+    timeEl.className = "sidebar-clock-time";
+    const dateEl = document.createElement("span");
+    dateEl.id = "sidebarClockDate";
+    dateEl.className = "sidebar-clock-date";
+    clock.appendChild(timeEl);
+    clock.appendChild(dateEl);
+    brand.insertAdjacentElement("afterend", clock);
+    updateClock();
+  }
+
   function initShell() {
     applyTheme(getTheme(), false);
+    ensureSidebarClock();
 
     document.querySelectorAll("[data-theme-toggle]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -182,8 +227,11 @@
     initMobileDrawer();
     updateShellUI();
 
-    // Keep greeting fresh if tab stays open across morning/afternoon/evening/night
-    setInterval(updateShellUI, 60_000);
+    // Keep live clock ticking and greeting fresh across day periods
+    setInterval(() => {
+      updateClock();
+      updateShellUI();
+    }, 1000);
     window.addEventListener("storage", (e) => {
       if (e.key === STORAGE_KEYS.profile) updateShellUI();
       if (e.key === STORAGE_KEYS.theme && e.newValue) applyTheme(e.newValue, false);

@@ -2203,3 +2203,102 @@ kbd {
     transition: none;
   }
 }
+
+/* Live Sidebar Clock */
+.sidebar-clock {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-control);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar-clock-time {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.sidebar-clock-date {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Clear active/inactive holiday filter chip states */
+.chip {
+  opacity: 0.62;
+  border-style: dashed;
+  border-color: var(--hairline-strong);
+  background: transparent;
+}
+
+.chip:not(.active) .dot {
+  background: var(--text-muted);
+  opacity: 0.45;
+}
+
+.chip:not(.active) .chip-label {
+  text-decoration: line-through;
+  text-decoration-color: var(--text-muted);
+}
+
+.chip.active {
+  opacity: 1;
+  border-style: solid;
+}
+
+.chip.active[data-filter="national"] {
+  background: var(--national-bg);
+  color: var(--national-fg);
+  border-color: rgba(168, 60, 36, 0.32);
+}
+
+.chip.active[data-filter="state"] {
+  background: var(--state-bg);
+  color: var(--state-fg);
+  border-color: rgba(31, 110, 102, 0.32);
+}
+
+.chip.active[data-filter="festival"] {
+  background: var(--festival-bg);
+  color: var(--festival-fg);
+  border-color: rgba(158, 50, 89, 0.32);
+}
+
+.chip.active[data-filter="optional"] {
+  background: var(--optional-bg);
+  color: var(--optional-fg);
+  border-color: rgba(75, 90, 138, 0.32);
+}
+
+.chip.active .chip-count {
+  color: inherit;
+  opacity: 0.78;
+}
+
+.chip-reset {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-control);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease),
+              opacity var(--t-fast) var(--ease);
+}
+
+.chip-reset:hover {
+  opacity: 0.85;
+}

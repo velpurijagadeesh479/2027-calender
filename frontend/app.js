@@ -54,6 +54,7 @@
     monthDisplay: document.getElementById("monthDisplay"),
     monthSelect: document.getElementById("monthSelect"),
     monthStrip: document.getElementById("monthStrip"),
+    resetFiltersBtn: document.getElementById("resetFiltersBtn"),
     showWeeklyOffs: document.getElementById("showWeeklyOffs"),
     calendarGrid: document.getElementById("calendarGrid"),
     summaryTitle: document.getElementById("summaryTitle"),
@@ -169,18 +170,46 @@
     });
 
     document.querySelectorAll(".chip[data-filter]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", (e) => {
         const cat = btn.dataset.filter;
-        if (state.activeCategories.has(cat)) {
+        if (e.shiftKey) {
+          isolateCategory(cat);
+          return;
+        }
+        const wasActive = state.activeCategories.has(cat);
+        if (wasActive) {
           state.activeCategories.delete(cat);
-          btn.classList.remove("active");
         } else {
           state.activeCategories.add(cat);
-          btn.classList.add("active");
         }
+        syncFilterChipUI();
         render();
+
+        const currentPrefix = toYearMonth(YEAR, state.month);
+        const inMonth = state.holidays.filter((h) => h.date.startsWith(currentPrefix) && h.category === cat).length;
+        if (wasActive) {
+          showToast(inMonth > 0 ? `${capitalize(cat)} hidden (${inMonth} in ${MONTH_SHORT[state.month]})` : `${capitalize(cat)} hidden`);
+        } else if (inMonth === 0) {
+          const next = state.holidays.find((h) => h.category === cat);
+          showToast(next ? `${capitalize(cat)} shown · first is ${formatShortDate(next.date)} ${MONTH_SHORT[Number(next.date.slice(5, 7)) - 1]}` : `${capitalize(cat)} shown`);
+        } else {
+          showToast(`${capitalize(cat)} shown (${inMonth} in ${MONTH_SHORT[state.month]})`);
+        }
+      });
+
+      btn.addEventListener("dblclick", () => {
+        isolateCategory(btn.dataset.filter);
       });
     });
+
+    if (el.resetFiltersBtn) {
+      el.resetFiltersBtn.addEventListener("click", () => {
+        state.activeCategories = new Set(["national", "state", "festival", "optional"]);
+        syncFilterChipUI();
+        render();
+        showToast("Showing all holiday categories");
+      });
+    }
 
     el.showWeeklyOffs.addEventListener("change", () => {
       state.showWeeklyOffs = el.showWeeklyOffs.checked;
@@ -252,6 +281,34 @@
         closeDrawer();
       }
     });
+  }
+
+  function isolateCategory(cat) {
+    state.activeCategories = new Set([cat]);
+    syncFilterChipUI();
+    const currentPrefix = toYearMonth(YEAR, state.month);
+    const hasInCurrent = state.holidays.some((h) => h.date.startsWith(currentPrefix) && h.category === cat);
+    if (!hasInCurrent) {
+      const first = state.holidays.find((h) => h.category === cat);
+      if (first) {
+        const mIdx = Number(first.date.slice(5, 7)) - 1;
+        state.month = mIdx;
+        el.monthSelect.value = String(mIdx);
+      }
+    }
+    render();
+    showToast(`Showing only ${capitalize(cat)}`);
+  }
+
+  function syncFilterChipUI() {
+    document.querySelectorAll(".chip[data-filter]").forEach((btn) => {
+      const active = state.activeCategories.has(btn.dataset.filter);
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+    if (el.resetFiltersBtn) {
+      el.resetFiltersBtn.classList.toggle("hidden", state.activeCategories.size === 4);
+    }
   }
 
   function changeMonth(delta) {
@@ -329,10 +386,12 @@
       btn.textContent = short;
       const prefix = toYearMonth(YEAR, idx);
       const hasNote = Object.keys(state.notes).some((d) => d.startsWith(prefix));
-      if (hasNote) {
+      const hasFilteredHoliday = state.activeCategories.size < 4 &&
+        state.holidays.some((h) => h.date.startsWith(prefix) && state.activeCategories.has(h.category));
+      if (hasNote || hasFilteredHoliday) {
         const dot = document.createElement("span");
         dot.className = "tab-dot";
-        dot.title = "Has notes";
+        dot.title = hasNote ? "Has notes" : "Has matching holidays";
         btn.appendChild(dot);
       }
       btn.addEventListener("click", () => selectMonth(idx));
@@ -427,13 +486,17 @@
 
   function renderLedger() {
     const prefix = toYearMonth(YEAR, state.month);
+    const isFiltered = state.activeCategories.size < 4;
     el.summaryTitle.textContent = `${MONTHS[state.month]} observances`;
 
     const monthHolidays = state.holidays
       .filter((h) => h.date.startsWith(prefix) && state.activeCategories.has(h.category))
       .sort((a, b) => a.date.localeCompare(b.date));
 
-    el.summaryMeta.textContent = `${monthHolidays.length} total`;
+    const totalInMonth = state.holidays.filter((h) => h.date.startsWith(prefix)).length;
+    el.summaryMeta.textContent = isFiltered
+      ? `${monthHolidays.length} of ${totalInMonth} shown`
+      : `${monthHolidays.length} total`;
     el.summaryList.innerHTML = "";
 
     if (monthHolidays.length === 0) {

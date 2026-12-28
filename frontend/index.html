@@ -238,26 +238,27 @@
           </div>
 
           <div class="filters" role="group" aria-label="Holiday filters">
-            <button class="chip active" data-filter="national" type="button">
+            <button class="chip active" data-filter="national" type="button" aria-pressed="true" title="Click to toggle National holidays · Double-click to show only National">
               <span class="dot dot-national"></span>
-              <span>National</span>
+              <span class="chip-label">National</span>
               <span class="chip-count" id="count-national">3</span>
             </button>
-            <button class="chip active" data-filter="state" type="button">
+            <button class="chip active" data-filter="state" type="button" aria-pressed="true" title="Click to toggle State holidays · Double-click to show only State">
               <span class="dot dot-state"></span>
-              <span>State</span>
+              <span class="chip-label">State</span>
               <span class="chip-count" id="count-state">3</span>
             </button>
-            <button class="chip active" data-filter="festival" type="button">
+            <button class="chip active" data-filter="festival" type="button" aria-pressed="true" title="Click to toggle Festival holidays · Double-click to show only Festival">
               <span class="dot dot-festival"></span>
-              <span>Festival</span>
+              <span class="chip-label">Festival</span>
               <span class="chip-count" id="count-festival">17</span>
             </button>
-            <button class="chip active" data-filter="optional" type="button">
+            <button class="chip active" data-filter="optional" type="button" aria-pressed="true" title="Click to toggle Optional holidays · Double-click to show only Optional">
               <span class="dot dot-optional"></span>
-              <span>Optional</span>
+              <span class="chip-label">Optional</span>
               <span class="chip-count" id="count-optional">32</span>
             </button>
+            <button class="chip-reset hidden" id="resetFiltersBtn" type="button">Reset</button>
             <label class="inline-check">
               <input type="checkbox" id="showWeeklyOffs" checked />
               <span>Sun &amp; 2nd Sat</span>
