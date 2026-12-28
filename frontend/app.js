@@ -776,7 +776,13 @@
   }
 
   function composeReminderMessage(iso, noteText) {
-    return `Gridday Reminder (${iso})\nNote: ${noteText}\nWeather (${drawerCity.name}): ${drawerWeatherSummary}`;
+    const publicHolidays = state.holidays
+      .filter((h) => h.date === iso && h.category !== "optional")
+      .map((h) => h.title);
+    const holidayLine = publicHolidays.length > 0
+      ? `\nPublic holiday: ${publicHolidays.join(", ")}`
+      : "";
+    return `Gridday Reminder (${iso})${holidayLine}\nNote: ${noteText}\nWeather (${drawerCity.name}): ${drawerWeatherSummary}`;
   }
 
   async function scheduleAutoReminderIfPossible(iso, content) {
@@ -808,8 +814,12 @@
 
   function maybeAutoNotify(iso, content) {
     if ("Notification" in window && Notification.permission === "granted") {
+      const publicHolidays = state.holidays
+        .filter((h) => h.date === iso && h.category !== "optional")
+        .map((h) => h.title);
+      const prefix = publicHolidays.length > 0 ? `Public Holiday: ${publicHolidays.join(", ")}\n` : "";
       new Notification(`Gridday · ${iso}`, {
-        body: `${content}\nWeather (${drawerCity.name}): ${drawerWeatherSummary}`
+        body: `${prefix}${content}\nWeather (${drawerCity.name}): ${drawerWeatherSummary}`
       });
     }
   }

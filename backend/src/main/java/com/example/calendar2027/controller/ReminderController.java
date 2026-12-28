@@ -23,8 +23,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.example.calendar2027.entity.Holiday;
+import com.example.calendar2027.entity.HolidayAlertSubscription;
 import com.example.calendar2027.entity.Reminder;
 import com.example.calendar2027.exception.ApiException;
+import com.example.calendar2027.repository.HolidayAlertSubscriptionRepository;
+import com.example.calendar2027.repository.HolidayRepository;
 import com.example.calendar2027.repository.ReminderRepository;
 import com.example.calendar2027.service.ReminderSchedulerService;
 
@@ -40,12 +44,18 @@ public class ReminderController {
     private static final Pattern WORKSPACE_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{1,100}$");
 
     private final ReminderRepository reminderRepository;
+    private final HolidayRepository holidayRepository;
+    private final HolidayAlertSubscriptionRepository subscriptionRepository;
     private final ReminderSchedulerService schedulerService;
 
     public ReminderController(
             ReminderRepository reminderRepository,
+            HolidayRepository holidayRepository,
+            HolidayAlertSubscriptionRepository subscriptionRepository,
             ReminderSchedulerService schedulerService) {
         this.reminderRepository = reminderRepository;
+        this.holidayRepository = holidayRepository;
+        this.subscriptionRepository = subscriptionRepository;
         this.schedulerService = schedulerService;
     }
 
@@ -89,12 +99,41 @@ public class ReminderController {
     ) {
     }
 
+    public record HolidayAlertRequest(
+            @NotBlank(message = "Workspace key is required.")
+            @Size(max = 100)
+            String workspace,
+
+            @NotBlank(message = "Mobile number is required.")
+            @Size(max = 24)
+            String phone,
+
+            Boolean enabled,
+            String city,
+            Double lat,
+            Double lon
+    ) {
+    }
+
+    public record HolidayTestRequest(
+            @NotBlank(message = "Mobile number is required.")
+            @Size(max = 24)
+            String phone,
+
+            String city,
+            Double lat,
+            Double lon
+    ) {
+    }
+
     @GetMapping("/status")
     public Map<String, Object> status() {
+        long publicHolidayCount = holidayRepository.countByYearAndRegionAndCategoryNot(2027, "IN-AP", "optional");
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("smsConfigured", schedulerService.isSmsConfigured());
         res.put("whatsappConfigured", schedulerService.isWhatsappConfigured());
         res.put("autoDeliveryReady", schedulerService.isAnyGatewayConfigured());
+        res.put("publicHolidayCount", publicHolidayCount);
         res.put("cron", schedulerService.getReminderCron());
         res.put("timezone", schedulerService.getReminderZone());
         return res;
@@ -171,13 +210,133 @@ public class ReminderController {
         return Map.of("deleted", true, "workspace", ws, "date", targetDate.toString());
     }
 
+    // ----- Automatic Public Holiday WhatsApp Alert Subscriptions -----
+
+    @GetMapping("/holiday-alerts")
+    public Map<String, Object> getHolidayAlert(@RequestParam(name = "workspace") String workspace) {
+        String ws = validateWorkspace(workspace);
+        Optional<HolidayAlertSubscription> sub = subscriptionRepository.findByWorkspaceKey(ws);
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("workspace", ws);
+        res.put("whatsappConfigured", schedulerService.isWhatsappConfigured());
+        res.put("subscribed", sub.isPresent() && sub.get().isEnabled());
+        sub.ifPresent(s -> {
+            res.put("phone", s.getPhone());
+            res.put("city", s.getCity());
+            res.put("enabled", s.isEnabled());
+            res.put("lastHolidaySentDate", s.getLastHolidaySentDate() == null ? null : s.getLastHolidaySentDate().toString());
+            res.put("lastStatus", s.getLastStatus());
+            res.put("lastError", s.getLastError());
+        });
+        return res;
+    }
+
+    @PostMapping("/holiday-alerts")
+    @Transactional
+    public ResponseEntity<Map<String, Object>> saveHolidayAlert(@Valid @RequestBody HolidayAlertRequest request) {
+        String ws = validateWorkspace(request.workspace());
+        String e164Phone = normalizePhone(request.phone());
+        boolean enabled = request.enabled() == null || request.enabled();
+        String city = (request.city() == null || request.city().isBlank()) ? "Vijayawada" : request.city().trim();
+        double lat = request.lat() != null ? request.lat() : 16.5062;
+        double lon = request.lon() != null ? request.lon() : 80.6480;
+
+        LocalDateTime now = LocalDateTime.now();
+        Optional<HolidayAlertSubscription> existing = subscriptionRepository.findByWorkspaceKey(ws);
+        HolidayAlertSubscription sub;
+        boolean created = existing.isEmpty();
+
+        if (existing.isPresent()) {
+            sub = existing.get();
+            sub.setPhone(e164Phone);
+            sub.setCity(city);
+            sub.setLat(lat);
+            sub.setLon(lon);
+            sub.setEnabled(enabled);
+            sub.setLastStatus(enabled
+                    ? (schedulerService.isWhatsappConfigured() ? "pending" : "awaiting_whatsapp_gateway")
+                    : "paused");
+            sub.setUpdatedAt(now);
+        } else {
+            sub = new HolidayAlertSubscription(ws, e164Phone, city, lat, lon, enabled, now);
+            sub.setLastStatus(enabled
+                    ? (schedulerService.isWhatsappConfigured() ? "pending" : "awaiting_whatsapp_gateway")
+                    : "paused");
+        }
+
+        HolidayAlertSubscription saved = subscriptionRepository.saveAndFlush(sub);
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("workspace", saved.getWorkspaceKey());
+        res.put("phone", saved.getPhone());
+        res.put("city", saved.getCity());
+        res.put("enabled", saved.isEnabled());
+        res.put("lastStatus", saved.getLastStatus());
+        res.put("whatsappConfigured", schedulerService.isWhatsappConfigured());
+        res.put("schedule", schedulerService.getReminderCron() + " (" + schedulerService.getReminderZone() + ")");
+        return ResponseEntity.status(created ? HttpStatus.CREATED : HttpStatus.OK).body(res);
+    }
+
+    @PostMapping("/holiday-alerts/test")
+    public ResponseEntity<Map<String, Object>> testHolidayWhatsapp(@Valid @RequestBody HolidayTestRequest request) {
+        String e164Phone = normalizePhone(request.phone());
+        String digits = e164Phone.replaceAll("[^0-9]", "");
+        String city = (request.city() == null || request.city().isBlank()) ? "Vijayawada" : request.city().trim();
+        double lat = request.lat() != null ? request.lat() : 16.5062;
+        double lon = request.lon() != null ? request.lon() : 80.6480;
+
+        LocalDate today = LocalDate.now(ZoneId.of(schedulerService.getReminderZone()));
+        Holiday next = holidayRepository
+                .findFirstByHolidayDateGreaterThanEqualAndCategoryNotOrderByHolidayDateAscTitleAsc(today, "optional")
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No upcoming public holiday found."));
+
+        String weather = schedulerService.fetchWeatherSummary(next.getHolidayDate(), city, lat, lon);
+        String message = schedulerService.composePublicHolidayMessage(
+                next.getHolidayDate(),
+                next.getTitle() + " (" + next.getCategory() + ")",
+                city,
+                weather);
+
+        String encoded = URLEncoder.encode(message, StandardCharsets.UTF_8).replace("+", "%20");
+        String whatsappUrl = "https://wa.me/" + digits + "?text=" + encoded;
+
+        boolean delivered = false;
+        String status = "ready_for_manual_send";
+        String providerNote = "Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_WHATSAPP_FROM for automatic WhatsApp alerts.";
+
+        if (schedulerService.isWhatsappConfigured()) {
+            try {
+                schedulerService.sendTwilioMessage(
+                        schedulerService.getWhatsappSender(),
+                        schedulerService.formatWhatsappDestination(e164Phone),
+                        message);
+                delivered = true;
+                status = "sent_whatsapp";
+                providerNote = "Test WhatsApp holiday alert sent to " + e164Phone;
+            } catch (Exception ex) {
+                status = "twilio_failed";
+                providerNote = "WhatsApp delivery failed: " + ex.getMessage();
+            }
+        }
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("delivered", delivered);
+        res.put("status", status);
+        res.put("providerNote", providerNote);
+        res.put("holidayDate", next.getHolidayDate().toString());
+        res.put("holidayTitle", next.getTitle());
+        res.put("message", message);
+        res.put("whatsappUrl", whatsappUrl);
+        return ResponseEntity.ok(res);
+    }
+
     @PostMapping("/run-now")
     public Map<String, Object> runNow(
             @RequestParam(name = "date", required = false) String date) {
         LocalDate targetDate = (date == null || date.isBlank())
                 ? LocalDate.now(ZoneId.of(schedulerService.getReminderZone()))
                 : parseDate(date);
-        return schedulerService.dispatchDueReminders(targetDate);
+        return schedulerService.dispatchAllForDate(targetDate);
     }
 
     @PostMapping("/send")
@@ -198,16 +357,16 @@ public class ReminderController {
 
         boolean delivered = false;
         String deliveryStatus = "ready_for_manual_send";
-        String providerNote = "Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_FROM_NUMBER to enable automated SMS.";
+        String providerNote = "Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_FROM_NUMBER (or TWILIO_WHATSAPP_FROM) to enable automatic delivery.";
 
         if (schedulerService.isAnyGatewayConfigured()) {
             try {
                 schedulerService.sendTwilioMessage(
-                        schedulerService.getActiveFromNumber(),
-                        schedulerService.formatDestination(e164Phone),
+                        schedulerService.getActiveNoteSender(),
+                        schedulerService.formatNoteDestination(e164Phone),
                         message);
                 delivered = true;
-                deliveryStatus = schedulerService.isWhatsappConfigured() ? "sent_via_whatsapp" : "sent_via_sms";
+                deliveryStatus = schedulerService.isSmsConfigured() ? "sent_via_sms" : "sent_via_whatsapp";
                 providerNote = "Message sent automatically to " + e164Phone;
             } catch (Exception ex) {
                 deliveryStatus = "twilio_failed";

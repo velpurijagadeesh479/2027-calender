@@ -10,6 +10,8 @@
     enableNotifBtn: document.getElementById("enableNotifBtn"),
     gatewayStatusBadge: document.getElementById("gatewayStatusBadge"),
     gatewayStatusDesc: document.getElementById("gatewayStatusDesc"),
+    holidayWhatsappToggle: document.getElementById("holidayWhatsappToggle"),
+    testHolidayWaBtn: document.getElementById("testHolidayWaBtn"),
     syncStatusText: document.getElementById("syncStatusText"),
     syncForm: document.getElementById("syncSettingsForm"),
     apiBase: document.getElementById("settingsApiBase"),
@@ -57,7 +59,10 @@
     el.unitFBtn.addEventListener("click", () => setUnit("F"));
     syncNotifButton();
     el.enableNotifBtn.addEventListener("click", requestNotifPermission);
+    el.holidayWhatsappToggle.addEventListener("change", saveHolidayAlertPref);
+    el.testHolidayWaBtn.addEventListener("click", sendTestHolidayWhatsapp);
     checkGatewayStatus();
+    loadHolidayAlertPref();
 
     el.syncForm.addEventListener("submit", saveSyncSettings);
     el.testApiBtn.addEventListener("click", testApiConnection);
@@ -118,17 +123,121 @@
       const res = await fetch(`${apiBase}/api/reminders/status`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      if (data.autoDeliveryReady) {
-        const channel = data.whatsappConfigured ? "WhatsApp" : "SMS";
-        el.gatewayStatusBadge.textContent = `${channel} active`;
-        el.gatewayStatusDesc.textContent = `Auto-sending daily via Twilio (${data.timezone})`;
+      if (data.smsConfigured && data.whatsappConfigured) {
+        el.gatewayStatusBadge.textContent = "SMS + WhatsApp";
+        el.gatewayStatusDesc.textContent = `Auto-sending notes (SMS) & ${data.publicHolidayCount || 23} public holidays (WhatsApp) at 08:00 IST`;
+      } else if (data.whatsappConfigured) {
+        el.gatewayStatusBadge.textContent = "WhatsApp active";
+        el.gatewayStatusDesc.textContent = `Auto-sending notes & public holidays via WhatsApp (${data.timezone})`;
+      } else if (data.smsConfigured) {
+        el.gatewayStatusBadge.textContent = "SMS active";
+        el.gatewayStatusDesc.textContent = "Notes auto-send via SMS. Add TWILIO_WHATSAPP_FROM for WhatsApp public holiday alerts";
       } else {
         el.gatewayStatusBadge.textContent = "Needs Twilio env";
-        el.gatewayStatusDesc.textContent = "Scheduler ready — set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_FROM_NUMBER";
+        el.gatewayStatusDesc.textContent = "Scheduler ready — set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER, and TWILIO_WHATSAPP_FROM";
       }
     } catch {
       el.gatewayStatusBadge.textContent = "API offline";
       el.gatewayStatusDesc.textContent = "Start the backend API with npm run dev to enable automatic scheduling";
+    }
+  }
+
+  function getSavedCity() {
+    try {
+      const raw = localStorage.getItem(window.AppShell.STORAGE_KEYS.weatherCity);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.lat === "number" && typeof parsed.lon === "number" && parsed.name) {
+          return parsed;
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return { name: "Vijayawada", lat: 16.5062, lon: 80.6480 };
+  }
+
+  async function loadHolidayAlertPref() {
+    const ws = el.workspace.value.trim();
+    const apiBase = (el.apiBase.value || "http://localhost:8080").trim().replace(/\/+$/, "");
+    if (!ws) return;
+    try {
+      const res = await fetch(`${apiBase}/api/reminders/holiday-alerts?workspace=${encodeURIComponent(ws)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      el.holidayWhatsappToggle.checked = Boolean(data.subscribed);
+      if (data.subscribed && data.phone) {
+        document.getElementById("holidayAlertDesc").textContent = data.whatsappConfigured
+          ? `Active for ${data.phone} (${data.city}) — sends on all 23 public holidays at 08:00 IST`
+          : `Queued for ${data.phone} (${data.city}) — set TWILIO_WHATSAPP_FROM on backend to deliver automatically`;
+      }
+    } catch {
+      // backend offline
+    }
+  }
+
+  async function saveHolidayAlertPref() {
+    const enabled = el.holidayWhatsappToggle.checked;
+    const ws = el.workspace.value.trim();
+    const phone = window.AppShell ? window.AppShell.getProfile().phone : "";
+    const apiBase = (el.apiBase.value || "http://localhost:8080").trim().replace(/\/+$/, "");
+    const city = getSavedCity();
+
+    if (!ws) {
+      el.holidayWhatsappToggle.checked = false;
+      showToast("Set a workspace key below first");
+      return;
+    }
+    if (!phone) {
+      el.holidayWhatsappToggle.checked = false;
+      showToast("Add your mobile number in Profile first");
+      return;
+    }
+
+    try {
+      const res = await fetch(`${apiBase}/api/reminders/holiday-alerts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workspace: ws, phone, enabled, city: city.name, lat: city.lat, lon: city.lon })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+      document.getElementById("holidayAlertDesc").textContent = enabled
+        ? (data.whatsappConfigured
+            ? `Active for ${data.phone} (${data.city}) — sends on all 23 public holidays at 08:00 IST`
+            : `Queued for ${data.phone} (${data.city}) — set TWILIO_WHATSAPP_FROM on backend to deliver automatically`)
+        : "Public holiday WhatsApp alerts paused";
+      showToast(enabled ? "Public holiday WhatsApp alerts enabled" : "Holiday alerts paused");
+    } catch (err) {
+      el.holidayWhatsappToggle.checked = !enabled;
+      showToast(`Unable to save alert: ${err.message}`);
+    }
+  }
+
+  async function sendTestHolidayWhatsapp() {
+    const phone = window.AppShell ? window.AppShell.getProfile().phone : "";
+    if (!phone) {
+      showToast("Add your mobile number in Profile first");
+      return;
+    }
+    const apiBase = (el.apiBase.value || "http://localhost:8080").trim().replace(/\/+$/, "");
+    const city = getSavedCity();
+    try {
+      const res = await fetch(`${apiBase}/api/reminders/holiday-alerts/test`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, city: city.name, lat: city.lat, lon: city.lon })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+      if (data.delivered) {
+        showToast(`Test WhatsApp sent for ${data.holidayTitle}`);
+      } else {
+        window.open(data.whatsappUrl, "_blank", "noopener,noreferrer");
+        showToast(`Opening WhatsApp for ${data.holidayTitle}`);
+      }
+    } catch (err) {
+      showToast(`Test failed: ${err.message}`);
     }
   }
 
