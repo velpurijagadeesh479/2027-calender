@@ -209,6 +209,7 @@
     const now = new Date();
     const clockTimeEl = document.getElementById("sidebarClockTime");
     const clockDateEl = document.getElementById("sidebarClockDate");
+    const clockPeriodEl = document.getElementById("sidebarClockPeriod");
     if (clockTimeEl) clockTimeEl.textContent = formatLiveTime(now);
     if (clockDateEl) {
       clockDateEl.textContent = now.toLocaleDateString("en-IN", {
@@ -217,6 +218,17 @@
         month: "short",
         year: "numeric"
       });
+    }
+    if (clockPeriodEl) {
+      const sky = document.documentElement.dataset.sky || getTimeOfDay(now.getHours());
+      const labels = {
+        morning: "Morning sky",
+        afternoon: "Afternoon sky",
+        evening: "Evening sky",
+        night: "Night sky",
+        off: "Plain theme"
+      };
+      clockPeriodEl.textContent = labels[sky] || "Auto sky";
     }
   }
 
@@ -234,8 +246,12 @@
     const dateEl = document.createElement("span");
     dateEl.id = "sidebarClockDate";
     dateEl.className = "sidebar-clock-date";
+    const periodEl = document.createElement("span");
+    periodEl.id = "sidebarClockPeriod";
+    periodEl.className = "sidebar-clock-period";
     clock.appendChild(timeEl);
     clock.appendChild(dateEl);
+    clock.appendChild(periodEl);
     brand.insertAdjacentElement("afterend", clock);
     updateClock();
   }
@@ -277,6 +293,14 @@
         }
       }
     }, 1000);
+    window.addEventListener("app:skychange", updateClock);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && getSkyMode() === "auto") {
+        applySkyBackground("auto", false);
+        updateClock();
+        updateShellUI();
+      }
+    });
     window.addEventListener("storage", (e) => {
       if (e.key === STORAGE_KEYS.profile) updateShellUI();
       if (e.key === STORAGE_KEYS.theme && e.newValue) applyTheme(e.newValue, false);

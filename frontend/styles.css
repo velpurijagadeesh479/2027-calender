@@ -2426,3 +2426,227 @@ body::before {
     transition: none;
   }
 }
+
+/* Automatic Time-of-Day Surfaces for the Calendar Sheet & Cards */
+.sidebar-clock-period {
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent);
+}
+
+/* Morning (05:00 - 11:59): sunlit warm calendar sheet */
+:root[data-sky="morning"]:not([data-theme="dark"]) .calendar-card {
+  background: linear-gradient(180deg, rgba(255, 249, 232, 0.92) 0%, rgba(253, 251, 247, 0.94) 100%);
+  border-color: rgba(186, 134, 52, 0.28);
+}
+
+:root[data-sky="morning"]:not([data-theme="dark"]) .weekdays {
+  background: rgba(253, 242, 214, 0.72);
+  border-bottom-color: rgba(186, 134, 52, 0.22);
+}
+
+:root[data-sky="morning"]:not([data-theme="dark"]) .day-cell {
+  background: rgba(255, 252, 244, 0.62);
+}
+
+:root[data-sky="morning"]:not([data-theme="dark"]) .day-cell.weekly-off {
+  background: rgba(246, 234, 206, 0.65);
+}
+
+:root[data-sky="morning"]:not([data-theme="dark"]) .day-cell.empty {
+  background: rgba(244, 236, 220, 0.42);
+}
+
+:root[data-sky="morning"]:not([data-theme="dark"]) .day-cell:hover:not(.empty) {
+  background: rgba(255, 246, 218, 0.85);
+}
+
+:root[data-sky="morning"]:not([data-theme="dark"]) .ledger-card,
+:root[data-sky="morning"]:not([data-theme="dark"]) .month-strip,
+:root[data-sky="morning"]:not([data-theme="dark"]) .weather-hero {
+  background: rgba(255, 251, 242, 0.88);
+  border-color: rgba(186, 134, 52, 0.22);
+}
+
+:root[data-sky="morning"][data-theme="dark"] .calendar-card {
+  background: linear-gradient(180deg, rgba(40, 35, 28, 0.94) 0%, rgba(28, 26, 24, 0.94) 100%);
+  border-color: rgba(235, 168, 72, 0.22);
+}
+
+/* Afternoon (12:00 - 16:59): clear bright daylight calendar sheet */
+:root[data-sky="afternoon"]:not([data-theme="dark"]) .calendar-card {
+  background: linear-gradient(180deg, rgba(238, 247, 255, 0.92) 0%, rgba(253, 252, 249, 0.94) 100%);
+  border-color: rgba(66, 118, 166, 0.24);
+}
+
+:root[data-sky="afternoon"]:not([data-theme="dark"]) .weekdays {
+  background: rgba(224, 239, 252, 0.72);
+  border-bottom-color: rgba(66, 118, 166, 0.2);
+}
+
+:root[data-sky="afternoon"]:not([data-theme="dark"]) .day-cell {
+  background: rgba(248, 252, 255, 0.64);
+}
+
+:root[data-sky="afternoon"]:not([data-theme="dark"]) .day-cell.weekly-off {
+  background: rgba(228, 239, 249, 0.62);
+}
+
+:root[data-sky="afternoon"]:not([data-theme="dark"]) .day-cell.empty {
+  background: rgba(225, 234, 242, 0.42);
+}
+
+:root[data-sky="afternoon"]:not([data-theme="dark"]) .day-cell:hover:not(.empty) {
+  background: rgba(230, 243, 255, 0.85);
+}
+
+:root[data-sky="afternoon"]:not([data-theme="dark"]) .ledger-card,
+:root[data-sky="afternoon"]:not([data-theme="dark"]) .month-strip,
+:root[data-sky="afternoon"]:not([data-theme="dark"]) .weather-hero {
+  background: rgba(249, 252, 255, 0.88);
+  border-color: rgba(66, 118, 166, 0.2);
+}
+
+:root[data-sky="afternoon"][data-theme="dark"] .calendar-card {
+  background: linear-gradient(180deg, rgba(28, 36, 46, 0.94) 0%, rgba(28, 26, 24, 0.94) 100%);
+  border-color: rgba(146, 186, 224, 0.18);
+}
+
+/* Evening (17:00 - 20:59): warm golden-hour sunset calendar sheet */
+:root[data-sky="evening"]:not([data-theme="dark"]) .calendar-card {
+  background: linear-gradient(180deg, rgba(251, 232, 222, 0.92) 0%, rgba(246, 235, 232, 0.94) 100%);
+  border-color: rgba(186, 98, 68, 0.28);
+}
+
+:root[data-sky="evening"]:not([data-theme="dark"]) .weekdays {
+  background: rgba(246, 217, 204, 0.72);
+  border-bottom-color: rgba(186, 98, 68, 0.22);
+}
+
+:root[data-sky="evening"]:not([data-theme="dark"]) .day-cell {
+  background: rgba(253, 242, 236, 0.62);
+}
+
+:root[data-sky="evening"]:not([data-theme="dark"]) .day-cell.weekly-off {
+  background: rgba(240, 218, 209, 0.64);
+}
+
+:root[data-sky="evening"]:not([data-theme="dark"]) .day-cell.empty {
+  background: rgba(232, 218, 214, 0.46);
+}
+
+:root[data-sky="evening"]:not([data-theme="dark"]) .day-cell:hover:not(.empty) {
+  background: rgba(252, 228, 214, 0.85);
+}
+
+:root[data-sky="evening"]:not([data-theme="dark"]) .ledger-card,
+:root[data-sky="evening"]:not([data-theme="dark"]) .month-strip,
+:root[data-sky="evening"]:not([data-theme="dark"]) .weather-hero {
+  background: rgba(252, 242, 237, 0.88);
+  border-color: rgba(186, 98, 68, 0.22);
+}
+
+:root[data-sky="evening"][data-theme="dark"] .calendar-card {
+  background: linear-gradient(180deg, rgba(44, 29, 26, 0.94) 0%, rgba(28, 24, 26, 0.94) 100%);
+  border-color: rgba(224, 114, 72, 0.24);
+}
+
+/* Night (21:00 - 04:59): moonlit twilight calendar sheet (high-contrast ivory text) */
+:root[data-sky="night"] .calendar-card {
+  background: linear-gradient(180deg, rgba(22, 29, 46, 0.92) 0%, rgba(18, 23, 36, 0.94) 100%);
+  border-color: rgba(186, 204, 236, 0.16);
+}
+
+:root[data-sky="night"] .weekdays {
+  background: rgba(16, 22, 36, 0.82);
+  border-bottom-color: rgba(186, 204, 236, 0.16);
+}
+
+:root[data-sky="night"] .weekdays div {
+  color: #a7b4cc;
+  border-right-color: rgba(186, 204, 236, 0.08);
+}
+
+:root[data-sky="night"] .day-cell {
+  background: rgba(26, 34, 52, 0.68);
+  color: #efe9de;
+  border-right-color: rgba(186, 204, 236, 0.08);
+  border-bottom-color: rgba(186, 204, 236, 0.08);
+}
+
+:root[data-sky="night"] .day-cell.weekly-off {
+  background: rgba(17, 23, 38, 0.72);
+}
+
+:root[data-sky="night"] .day-cell.empty {
+  background: rgba(13, 18, 30, 0.52);
+}
+
+:root[data-sky="night"] .day-cell:hover:not(.empty) {
+  background: rgba(39, 50, 74, 0.84);
+}
+
+:root[data-sky="night"] .day-num {
+  color: #f0ece4;
+}
+
+:root[data-sky="night"] .day-cell.weekly-off .day-num {
+  color: #b7c2d6;
+}
+
+:root[data-sky="night"] .off-tag {
+  color: #93a1bc;
+}
+
+:root[data-sky="night"] .day-cell.selected {
+  background: rgba(224, 123, 92, 0.18);
+  box-shadow: inset 0 2px 0 #e07b5c;
+}
+
+:root[data-sky="night"] .note-preview {
+  background: rgba(239, 233, 222, 0.1);
+  color: #dce2ee;
+  border-left-color: #e07b5c;
+}
+
+:root[data-sky="night"] .event-pill.national { background: rgba(217, 107, 74, 0.24); color: #f6c2b0; }
+:root[data-sky="night"] .event-pill.state    { background: rgba(56, 152, 140, 0.24); color: #a7e4dc; }
+:root[data-sky="night"] .event-pill.festival { background: rgba(196, 86, 126, 0.24); color: #f4b8ce; }
+:root[data-sky="night"] .event-pill.optional { background: rgba(116, 136, 198, 0.24); color: #c5d0f2; }
+
+:root[data-sky="night"] .calendar-card,
+:root[data-sky="night"] .day-cell,
+.calendar-card,
+.weekdays,
+.day-cell,
+.ledger-card,
+.month-strip {
+  transition: background-color var(--t-enter) var(--ease),
+              border-color var(--t-enter) var(--ease),
+              color var(--t-med) var(--ease);
+}
+
+:root[data-sky="night"]:not([data-theme="dark"]) .month-strip {
+  background: rgba(22, 29, 46, 0.72);
+  border-color: rgba(186, 204, 236, 0.16);
+}
+
+:root[data-sky="night"]:not([data-theme="dark"]) .month-tab {
+  color: #c5cfdf;
+}
+
+:root[data-sky="night"]:not([data-theme="dark"]) .month-tab.active {
+  background: #f4efe6;
+  color: #1f1b16;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calendar-card,
+  .weekdays,
+  .day-cell,
+  .ledger-card,
+  .month-strip {
+    transition: none;
+  }
+}
