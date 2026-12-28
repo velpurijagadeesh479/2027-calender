@@ -170,7 +170,7 @@
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([date, val]) => ({ date, content: val.content, updatedAt: val.updatedAt || null }));
     const payload = {
-      app: "calendar-2027",
+      app: "gridday",
       year: 2027,
       region: "IN-AP",
       workspace: "guest",
@@ -181,7 +181,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "calendar-2027-notes-guest.json";
+    a.download = "gridday-notes-guest.json";
     a.click();
     URL.revokeObjectURL(url);
     showToast(`Exported ${notes.length} note${notes.length === 1 ? "" : "s"}`);

@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: calendar-2027-db
+    container_name: gridday-db
     environment:
       POSTGRES_DB: calendar_2027
       POSTGRES_USER: postgres
@@ -20,7 +20,7 @@ services:
 
   api:
     build: ./backend
-    container_name: calendar-2027-api
+    container_name: gridday-api
     depends_on:
       postgres:
         condition: service_healthy

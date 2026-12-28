@@ -137,6 +137,6 @@ process.on("SIGINT", () => {
 });
 process.on("SIGTERM", () => shutdown(0));
 
-console.log("=== Calendar 2027 ===");
+console.log("=== Gridday (2027) ===");
 if (runFrontend) startFrontend();
 if (runBackend) startBackend();

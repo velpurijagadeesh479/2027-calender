@@ -12,10 +12,10 @@
     </parent>
 
     <groupId>com.example</groupId>
-    <artifactId>calendar-2027-api</artifactId>
+    <artifactId>gridday-api</artifactId>
     <version>1.0.0</version>
-    <name>calendar-2027-api</name>
-    <description>2027 Calendar Backend API (Spring Boot + PostgreSQL)</description>
+    <name>gridday-api</name>
+    <description>Gridday Backend API (Spring Boot + H2/PostgreSQL)</description>
 
     <properties>
         <java.version>17</java.version>

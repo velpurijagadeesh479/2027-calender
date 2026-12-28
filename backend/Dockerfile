@@ -7,7 +7,7 @@ RUN mvn -q -B clean package -DskipTests
 
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
-COPY --from=build /app/target/calendar-2027-api-1.0.0.jar app.jar
+COPY --from=build /app/target/gridday-api-1.0.0.jar app.jar
 ENV PORT=8080
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

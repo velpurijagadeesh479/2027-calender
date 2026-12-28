@@ -808,7 +808,7 @@
       }));
 
     const payload = {
-      app: "calendar-2027",
+      app: "gridday",
       year: YEAR,
       region: REGION,
       workspace: state.syncEnabled && state.connected ? state.workspace : "guest",
@@ -820,7 +820,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `calendar-2027-notes-${payload.workspace}.json`;
+    a.download = `gridday-notes-${payload.workspace}.json`;
     a.click();
     URL.revokeObjectURL(url);
     showToast(`Exported ${notesArray.length} note${notesArray.length === 1 ? "" : "s"}`);

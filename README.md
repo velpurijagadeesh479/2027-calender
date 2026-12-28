@@ -1,4 +1,4 @@
-# 2027 Calendar — Andhra Pradesh (IN-AP)
+# Gridday
 
 Full-stack guest-first 2027 calendar powered by **PostgreSQL**, **Spring Boot 3.5 (Java 17 / JPA)**, and a zero-build static **HTML/CSS/JS** frontend.
 
@@ -151,6 +151,6 @@ curl -X DELETE "http://localhost:8080/api/notes/2027-01-15?workspace=demo"  # 20
 1. **PostgreSQL (Managed):** Create a database on **Neon**, **Supabase**, **Railway**, or **Render**. Run `db/schema.sql` and `db/seed_2027_in_ap.sql` against the connection URL.
 2. **Backend API:** Deploy `backend/` using the included `Dockerfile` on **Render**, **Railway**, or **Fly.io**. Set:
    - `DATABASE_URL` = your managed PostgreSQL URL (`?sslmode=require` if required by host)
-   - `CORS_ORIGIN` = your deployed frontend origin (e.g., `https://calendar-2027.pages.dev`)
+   - `CORS_ORIGIN` = your deployed frontend origin (e.g., `https://gridday.pages.dev`)
    - `RATE_LIMIT_MAX_PER_MINUTE` = `120`
 3. **Frontend:** Host `frontend/` directly as a static site (no build command, output directory = `frontend`) on **Cloudflare Pages**, **Vercel**, or **GitHub Pages**.
