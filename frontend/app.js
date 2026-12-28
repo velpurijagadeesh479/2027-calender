@@ -18,7 +18,7 @@
   const STORAGE_KEYS = {
     guestNotes: "calendar_2027_guest_notes",
     syncSettings: "calendar_2027_sync_settings",
-    theme: "calendar_2027_theme"
+    showWeeklyOffs: "calendar_2027_show_offs"
   };
 
   const state = {
@@ -37,7 +37,6 @@
   const el = {
     modeLabel: document.getElementById("modeLabel"),
     statusDot: document.getElementById("statusDot"),
-    themeToggleBtn: document.getElementById("themeToggleBtn"),
     syncPanelBtn: document.getElementById("syncPanelBtn"),
     syncPanel: document.getElementById("syncPanel"),
     apiBaseInput: document.getElementById("apiBaseInput"),
@@ -119,7 +118,6 @@
   }
 
   function init() {
-    initTheme();
     loadSettings();
     loadGuestNotes();
     populateMonthSelect();
@@ -162,47 +160,7 @@
     });
   }
 
-  function initTheme() {
-    const current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-    applyTheme(current, false);
-
-    if (window.matchMedia) {
-      const mq = window.matchMedia("(prefers-color-scheme: dark)");
-      mq.addEventListener("change", (e) => {
-        try {
-          if (!localStorage.getItem(STORAGE_KEYS.theme)) {
-            applyTheme(e.matches ? "dark" : "light", false);
-          }
-        } catch {
-          // ignore storage errors
-        }
-      });
-    }
-  }
-
-  function applyTheme(theme, persist = true) {
-    const normalized = theme === "dark" ? "dark" : "light";
-    document.documentElement.dataset.theme = normalized;
-    const nextLabel = normalized === "dark" ? "Switch to light mode" : "Switch to dark mode";
-    if (el.themeToggleBtn) {
-      el.themeToggleBtn.setAttribute("aria-label", nextLabel);
-      el.themeToggleBtn.setAttribute("title", nextLabel);
-      el.themeToggleBtn.setAttribute("aria-pressed", String(normalized === "dark"));
-    }
-    if (persist) {
-      try {
-        localStorage.setItem(STORAGE_KEYS.theme, normalized);
-      } catch {
-        // ignore storage errors
-      }
-    }
-  }
-
   function bindEvents() {
-    el.themeToggleBtn.addEventListener("click", () => {
-      const isDark = document.documentElement.dataset.theme === "dark";
-      applyTheme(isDark ? "light" : "dark", true);
-    });
     el.prevMonthBtn.addEventListener("click", () => changeMonth(-1));
     el.nextMonthBtn.addEventListener("click", () => changeMonth(1));
     el.monthSelect.addEventListener("change", () => {
@@ -226,6 +184,11 @@
 
     el.showWeeklyOffs.addEventListener("change", () => {
       state.showWeeklyOffs = el.showWeeklyOffs.checked;
+      try {
+        localStorage.setItem(STORAGE_KEYS.showWeeklyOffs, String(state.showWeeklyOffs));
+      } catch {
+        // ignore
+      }
       render();
     });
 
@@ -718,6 +681,15 @@
     } catch {
       // ignore corrupted settings
     }
+    try {
+      const savedOffs = localStorage.getItem(STORAGE_KEYS.showWeeklyOffs);
+      if (savedOffs !== null) {
+        state.showWeeklyOffs = savedOffs === "true";
+      }
+    } catch {
+      // ignore
+    }
+    el.showWeeklyOffs.checked = state.showWeeklyOffs;
     el.apiBaseInput.value = state.apiBase;
     el.workspaceInput.value = state.workspace;
     el.syncToggle.checked = state.syncEnabled;

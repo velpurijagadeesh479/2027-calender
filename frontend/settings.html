@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Settings · Calendar</title>
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("calendar_2027_theme");
+        const dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      } catch {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="layout-shell">
+    <div class="sidebar-backdrop hidden" id="sidebarBackdrop"></div>
+
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+      <div class="sidebar-brand">
+        <a class="brand-link" href="index.html">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+              <circle cx="12" cy="16" r="1.5" fill="currentColor" stroke="none" />
+            </svg>
+          </span>
+          <span class="sidebar-brand-text">
+            <span class="sidebar-title">Calendar</span>
+            <span class="sidebar-year">2027</span>
+          </span>
+        </a>
+        <button class="icon-btn sidebar-close" id="sidebarCloseBtn" type="button" aria-label="Close navigation">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="sidebar-group">
+        <p class="sidebar-label">Menu</p>
+        <nav class="sidebar-nav" aria-label="Primary">
+          <a class="sidebar-link" href="index.html">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            <span>Calendar</span>
+          </a>
+          <a class="sidebar-link" href="weather.html">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+            </svg>
+            <span>Weather</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-group">
+        <p class="sidebar-label">Account</p>
+        <nav class="sidebar-nav" aria-label="Account">
+          <a class="sidebar-link" href="profile.html">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M20 21a8 8 0 1 0-16 0" />
+            </svg>
+            <span>Profile</span>
+          </a>
+          <a class="sidebar-link active" href="settings.html" aria-current="page">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+            </svg>
+            <span>Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="sidebar-link sidebar-action" type="button" data-theme-toggle aria-label="Switch to dark mode">
+          <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+          <svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2" />
+            <path d="M12 20v2" />
+            <path d="m4.93 4.93 1.41 1.41" />
+            <path d="m17.66 17.66 1.41 1.41" />
+            <path d="M2 12h2" />
+            <path d="M20 12h2" />
+            <path d="m6.34 17.66-1.41 1.41" />
+            <path d="m19.07 4.93-1.41 1.41" />
+          </svg>
+          <span data-theme-label>Dark mode</span>
+        </button>
+
+        <a class="sidebar-user" href="profile.html" title="Open profile">
+          <span class="avatar" id="sidebarAvatar">U</span>
+          <span class="sidebar-user-copy">
+            <span class="sidebar-user-name" id="sidebarUserName">Guest user</span>
+            <span class="sidebar-user-sub" id="sidebarUserSub">Set up profile</span>
+          </span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <div class="app-shell">
+        <header class="topbar">
+          <div class="topbar-leading">
+            <button class="btn btn-icon mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Open navigation">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+              </svg>
+            </button>
+            <div class="greeting-block">
+              <h1 class="greeting-title" id="greetingText">Good morning</h1>
+              <p class="subtitle">
+                <span id="greetingDate">2027</span>
+                <span class="sep">·</span>
+                <span>Settings &amp; preferences</span>
+                <a id="greetingProfileLink" class="inline-setup-link hidden" href="profile.html">Add your name</a>
+              </p>
+            </div>
+          </div>
+        </header>
+
+        <main class="settings-stack enter-rise">
+          <!-- Appearance -->
+          <section class="ledger-card">
+            <div class="summary-head">
+              <h2>Appearance</h2>
+              <span class="summary-meta">Theme</span>
+            </div>
+            <div class="setting-row">
+              <div>
+                <p class="setting-title">Color mode</p>
+                <p class="setting-desc">Switch between warm archival light and dark surfaces</p>
+              </div>
+              <div class="segmented" role="group" aria-label="Color mode">
+                <button class="seg-btn" id="themeLightBtn" type="button">Light</button>
+                <button class="seg-btn" id="themeDarkBtn" type="button">Dark</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Calendar & Weather Defaults -->
+          <section class="ledger-card">
+            <div class="summary-head">
+              <h2>Preferences</h2>
+              <span class="summary-meta">Calendar &amp; weather</span>
+            </div>
+            <div class="setting-row">
+              <div>
+                <p class="setting-title">Highlight Sundays &amp; 2nd Saturdays</p>
+                <p class="setting-desc">Tint weekly off days for AP state offices on the calendar grid</p>
+              </div>
+              <label class="switch-row">
+                <input type="checkbox" id="weeklyOffsSetting" checked />
+                <span>Enabled</span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <p class="setting-title">Temperature unit</p>
+                <p class="setting-desc">Used across current, hourly, and 7-day weather forecasts</p>
+              </div>
+              <div class="segmented" role="group" aria-label="Temperature unit">
+                <button class="seg-btn" id="unitCBtn" type="button">°C</button>
+                <button class="seg-btn" id="unitFBtn" type="button">°F</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Backend API Sync -->
+          <section class="ledger-card">
+            <div class="summary-head">
+              <h2>Workspace sync</h2>
+              <span class="summary-meta" id="syncStatusText">Guest mode</span>
+            </div>
+            <form id="syncSettingsForm" class="account-form">
+              <div class="form-row-2">
+                <label class="field">
+                  <span>API base URL</span>
+                  <input type="url" id="settingsApiBase" placeholder="http://localhost:8080" />
+                </label>
+                <label class="field">
+                  <span>Workspace key</span>
+                  <input type="text" id="settingsWorkspace" placeholder="family-ap-2027" maxlength="100" />
+                </label>
+              </div>
+              <label class="switch-row">
+                <input type="checkbox" id="settingsSyncEnabled" />
+                <span>Enable backend API sync on Calendar page</span>
+              </label>
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Save sync settings</button>
+                <button class="btn btn-secondary" id="testApiBtn" type="button">Test connection</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Data & Storage -->
+          <section class="ledger-card">
+            <div class="summary-head">
+              <h2>Local data</h2>
+              <span class="summary-meta" id="localNotesCount">0 notes</span>
+            </div>
+            <div class="setting-row">
+              <div>
+                <p class="setting-title">Export local notes</p>
+                <p class="setting-desc">Download all browser-saved notes as a JSON backup</p>
+              </div>
+              <button class="btn btn-secondary" id="settingsExportBtn" type="button">Export JSON</button>
+            </div>
+            <div class="setting-row">
+              <div>
+                <p class="setting-title">Clear local notes</p>
+                <p class="setting-desc">Remove notes stored in this browser (does not affect backend database)</p>
+              </div>
+              <button class="btn btn-danger" id="clearNotesBtn" type="button">Clear notes</button>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="shell.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>

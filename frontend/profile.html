@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Profile · Calendar</title>
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("calendar_2027_theme");
+        const dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      } catch {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="layout-shell">
+    <div class="sidebar-backdrop hidden" id="sidebarBackdrop"></div>
+
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+      <div class="sidebar-brand">
+        <a class="brand-link" href="index.html">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+              <circle cx="12" cy="16" r="1.5" fill="currentColor" stroke="none" />
+            </svg>
+          </span>
+          <span class="sidebar-brand-text">
+            <span class="sidebar-title">Calendar</span>
+            <span class="sidebar-year">2027</span>
+          </span>
+        </a>
+        <button class="icon-btn sidebar-close" id="sidebarCloseBtn" type="button" aria-label="Close navigation">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="sidebar-group">
+        <p class="sidebar-label">Menu</p>
+        <nav class="sidebar-nav" aria-label="Primary">
+          <a class="sidebar-link" href="index.html">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            <span>Calendar</span>
+          </a>
+          <a class="sidebar-link" href="weather.html">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+            </svg>
+            <span>Weather</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-group">
+        <p class="sidebar-label">Account</p>
+        <nav class="sidebar-nav" aria-label="Account">
+          <a class="sidebar-link active" href="profile.html" aria-current="page">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M20 21a8 8 0 1 0-16 0" />
+            </svg>
+            <span>Profile</span>
+          </a>
+          <a class="sidebar-link" href="settings.html">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+            </svg>
+            <span>Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="sidebar-link sidebar-action" type="button" data-theme-toggle aria-label="Switch to dark mode">
+          <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+          <svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2" />
+            <path d="M12 20v2" />
+            <path d="m4.93 4.93 1.41 1.41" />
+            <path d="m17.66 17.66 1.41 1.41" />
+            <path d="M2 12h2" />
+            <path d="M20 12h2" />
+            <path d="m6.34 17.66-1.41 1.41" />
+            <path d="m19.07 4.93-1.41 1.41" />
+          </svg>
+          <span data-theme-label>Dark mode</span>
+        </button>
+
+        <a class="sidebar-user" href="profile.html" title="Open profile">
+          <span class="avatar" id="sidebarAvatar">U</span>
+          <span class="sidebar-user-copy">
+            <span class="sidebar-user-name" id="sidebarUserName">Guest user</span>
+            <span class="sidebar-user-sub" id="sidebarUserSub">Set up profile</span>
+          </span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <div class="app-shell">
+        <header class="topbar">
+          <div class="topbar-leading">
+            <button class="btn btn-icon mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Open navigation">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+              </svg>
+            </button>
+            <div class="greeting-block">
+              <h1 class="greeting-title" id="greetingText">Good morning</h1>
+              <p class="subtitle">
+                <span id="greetingDate">2027</span>
+                <span class="sep">·</span>
+                <span>Profile &amp; user information</span>
+              </p>
+            </div>
+          </div>
+        </header>
+
+        <main class="account-grid enter-rise">
+          <!-- Profile Form -->
+          <section class="ledger-card account-card">
+            <div class="summary-head">
+              <h2>User information</h2>
+              <span class="summary-meta">Saved locally in browser</span>
+            </div>
+
+            <div class="profile-preview">
+              <span class="avatar avatar-lg" id="previewAvatar">U</span>
+              <div>
+                <p class="profile-preview-name" id="previewName">Guest user</p>
+                <p class="profile-preview-meta" id="previewMeta">Add your name to personalize the greeting</p>
+              </div>
+            </div>
+
+            <form id="profileForm" class="account-form">
+              <div class="form-row-2">
+                <label class="field">
+                  <span>Full name</span>
+                  <input type="text" id="profileName" placeholder="Jagadeesh" maxlength="60" />
+                </label>
+                <label class="field">
+                  <span>Role or title</span>
+                  <input type="text" id="profileRole" placeholder="Developer" maxlength="80" />
+                </label>
+              </div>
+
+              <div class="form-row-2">
+                <label class="field">
+                  <span>Email</span>
+                  <input type="email" id="profileEmail" placeholder="name@example.com" maxlength="120" />
+                </label>
+                <label class="field">
+                  <span>City or region</span>
+                  <input type="text" id="profileLocation" placeholder="Vijayawada, AP" maxlength="80" />
+                </label>
+              </div>
+
+              <label class="field">
+                <span>About</span>
+                <textarea id="profileBio" rows="4" maxlength="400" placeholder="Short note about you"></textarea>
+              </label>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Save profile</button>
+                <button class="btn btn-secondary" id="clearProfileBtn" type="button">Clear</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Real Account Summary -->
+          <section class="ledger-card account-card">
+            <div class="summary-head">
+              <h2>Workspace summary</h2>
+              <span class="summary-meta">Live values</span>
+            </div>
+            <div class="detail-rows" id="accountSummary"></div>
+            <div class="form-actions">
+              <a class="btn btn-secondary" href="settings.html">Open settings</a>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="shell.js"></script>
+  <script src="profile.js"></script>
+</body>
+</html>

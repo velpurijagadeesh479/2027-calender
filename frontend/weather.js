@@ -2,7 +2,6 @@
   "use strict";
 
   const STORAGE_KEYS = {
-    theme: "calendar_2027_theme",
     city: "calendar_2027_weather_city",
     unit: "calendar_2027_weather_unit"
   };
@@ -68,7 +67,6 @@
   };
 
   const el = {
-    themeToggleBtn: document.getElementById("themeToggleBtn"),
     unitToggleBtn: document.getElementById("unitToggleBtn"),
     unitLabel: document.getElementById("unitLabel"),
     locateBtn: document.getElementById("locateBtn"),
@@ -102,47 +100,10 @@
   let toastTimer = null;
 
   function init() {
-    initTheme();
     loadPrefs();
     renderCityChips();
     bindEvents();
     fetchWeather();
-  }
-
-  function initTheme() {
-    const current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-    applyTheme(current, false);
-
-    if (window.matchMedia) {
-      const mq = window.matchMedia("(prefers-color-scheme: dark)");
-      mq.addEventListener("change", (e) => {
-        try {
-          if (!localStorage.getItem(STORAGE_KEYS.theme)) {
-            applyTheme(e.matches ? "dark" : "light", false);
-          }
-        } catch {
-          // ignore
-        }
-      });
-    }
-  }
-
-  function applyTheme(theme, persist = true) {
-    const normalized = theme === "dark" ? "dark" : "light";
-    document.documentElement.dataset.theme = normalized;
-    const nextLabel = normalized === "dark" ? "Switch to light mode" : "Switch to dark mode";
-    if (el.themeToggleBtn) {
-      el.themeToggleBtn.setAttribute("aria-label", nextLabel);
-      el.themeToggleBtn.setAttribute("title", nextLabel);
-      el.themeToggleBtn.setAttribute("aria-pressed", String(normalized === "dark"));
-    }
-    if (persist) {
-      try {
-        localStorage.setItem(STORAGE_KEYS.theme, normalized);
-      } catch {
-        // ignore
-      }
-    }
   }
 
   function loadPrefs() {
@@ -173,11 +134,6 @@
   }
 
   function bindEvents() {
-    el.themeToggleBtn.addEventListener("click", () => {
-      const isDark = document.documentElement.dataset.theme === "dark";
-      applyTheme(isDark ? "light" : "dark", true);
-    });
-
     el.unitToggleBtn.addEventListener("click", () => {
       state.unit = state.unit === "C" ? "F" : "C";
       el.unitLabel.textContent = `°${state.unit}`;
